@@ -1,0 +1,28 @@
+// Chevrons de fond en 3D — voir components/chevron-3d.js
+
+.chevron-3d-stage {
+  position: absolute; // « inset » négatif posé par le JS : canvas plus grand que le bloc
+  pointer-events: none;
+  will-change: transform; // entrée depuis le bord de la page
+  // Fondu vers le bas, comme le dégradé de fond devant le chevron sur la maquette
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 86%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 86%);
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+// Chevron du hero : 10px plus à gauche, le bord vertical du petit triangle sort de
+// l'écran. Posé dès le CSS (pas d'attente du JS).
+[data-chevron-3d][data-parallax-top] {
+  margin-left: -10px;
+}
+
+// Jamais de repli SVG : s'il en reste un dans le bloc, il ne s'affiche pas
+// (l'ancien SVG est sauvegardé dans webflow/chevron-svg-fallback.html).
+[data-chevron-3d] svg {
+  display: none;
+}

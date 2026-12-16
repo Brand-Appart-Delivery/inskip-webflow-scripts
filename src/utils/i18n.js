@@ -51,6 +51,7 @@ const DICT = {
     "recap.bureau": "Bureau",
     "recap.email": "E-mail",
     "recap.message": "Message",
+    "bureau.directions": "Itinéraire vers {address} (nouvel onglet)",
   },
   en: {
     "menu.open": "Open menu",
@@ -90,6 +91,7 @@ const DICT = {
     "recap.bureau": "Office",
     "recap.email": "Email",
     "recap.message": "Message",
+    "bureau.directions": "Directions to {address} (new tab)",
   },
 };
 

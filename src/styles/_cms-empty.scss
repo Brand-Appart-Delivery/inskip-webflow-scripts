@@ -18,6 +18,8 @@
     [data-res-secteurs],
     [data-offre-section="outils"],
     [data-offre-section="etudes-de-cas"]
-  ):has(.w-dyn-empty):not(:has(.w-dyn-item)) {
+  ):has(.w-dyn-list):not(:has(.w-dyn-item)) {
+  // .w-dyn-list et pas .w-dyn-empty : sans élément « Empty State », Webflow sort
+  // une liste vide (<div class="w-dyn-list"></div>), ex. bureau sans étude de cas.
   display: none;
 }

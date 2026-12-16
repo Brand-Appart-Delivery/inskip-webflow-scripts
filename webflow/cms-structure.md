@@ -53,7 +53,9 @@ sitemap et de l'indexation (réglage du modèle de page dans le Designer).
 ## Champs (slugs API)
 
 Bloc SEO (Missions, Offres, Secteurs, Études de cas, Ressources, Membres, Bureaux) :
-`titre-seo`, `meta-description`, `image-de-partage`, `ne-pas-indexer`, `recherche-principale`.
+`titre-seo`, `meta-description`, `image-de-partage`, `recherche-principale`.
+(Le switch `ne-pas-indexer` a été supprimé le 16/12/2026 : aucune page à exclure de Google ;
+sauvegarde dans `backups/cms-backup-2026-12-16-ne-pas-indexer.json`.)
 
 - **Missions** : `name`, `libelle-de-menu`, `titre-h1`, `introduction`, `notre-approche`,
   `secteurs-servis` → Secteurs, `questions` → Questions, `ordre`, `visuel` (image).
@@ -74,7 +76,7 @@ Bloc SEO (Missions, Offres, Secteurs, Études de cas, Ressources, Membres, Burea
   `telechargement-contre-e-mail`, `texte-du-bouton`, `temps-de-lecture` (minutes).
 - **Membres** : `name`, `role`, `photo`, `bureau` → Bureaux, `mis-en-avant`, `bio`,
   `linkedin`, `ordre`.
-- **Bureaux** : `name`, `titre-h1`, `introduction`, `image`, `titre-du-bloc-expertises`,
+- **Bureaux** : `name`, `titre-h1`, `introduction`, `image`, `phrase-manifeste`, `titre-du-bloc-expertises`,
   `missions`, `offres-mises-en-avant`, `secteurs-prioritaires`, `pays`, `adresse`,
   `telephone`, `lien-de-prise-de-rdv`, `contacts-de-la-zone` → Membres, `e-mail`, `coordonnees`,
   `ordre`, `fuseau-horaire`.

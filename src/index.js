@@ -33,12 +33,15 @@ import { initOfficeLists } from "./components/office-list.js";
 import { initLogoTrim } from "./components/logo-trim.js";
 import { initMemberPanel } from "./components/member-panel.js";
 import { initBureauTeam } from "./components/bureau-team.js";
+import { initBureauLinks } from "./components/bureau-links.js";
 import { initTeamSphere } from "./components/team-sphere.js";
+import { initChevron3d } from "./components/chevron-3d.js";
 import { initShare } from "./components/share.js";
 import { initJobs } from "./components/jobs.js";
 import { initFormRecap } from "./components/form-recap.js";
 import { initSelects } from "./components/select.js";
 import { initSelectSources } from "./components/select-source.js";
+import { initFormPrefill } from "./components/form-prefill.js";
 import { initTextReveal } from "./animations/text-reveal.js";
 import { initHeroIntro } from "./animations/hero-intro.js";
 import { initReveal } from "./animations/reveal.js";
@@ -65,8 +68,12 @@ initCookies();
 onReady(() => {
   // En tout premier : recrée les attributs data-* des composants (prop « Attribut JS »).
   initJsAttrs();
+  // Chevrons 3D de fond : tôt, pour que celui du hero arrive au plus vite.
+  initChevron3d();
   // Options de formulaire venues du CMS : avant la traduction EN et le menu personnalisé.
   initSelectSources();
+  // Champs pré-remplis depuis l'URL (?bureau=paris) : après les options du CMS.
+  initFormPrefill();
   // Version EN : attributs que Webflow ne sait pas traduire (aria-label, placeholder…).
   initLocaleAttrs();
   initLocaleLinks();
@@ -100,6 +107,7 @@ onReady(() => {
   initLogoTrim();
   initMemberPanel();
   initBureauTeam();
+  initBureauLinks();
   initShare();
   initJobs();
   initSelects();

@@ -73,14 +73,15 @@ window.gtag =
     window.dataLayer.push(arguments);
   };
 
+// Le bandeau ne demande que la mesure d'audience : seul analytics_storage suit le
+// choix. Les signaux publicitaires (ad_*) et la personnalisation restent refusés.
 function googleConsent(granted) {
-  const state = granted ? "granted" : "denied";
   window.gtag("consent", "update", {
-    ad_storage: state,
-    analytics_storage: state,
-    ad_user_data: state,
-    ad_personalization: state,
-    personalization_storage: state,
+    analytics_storage: granted ? "granted" : "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    personalization_storage: "denied",
   });
 }
 
@@ -114,7 +115,8 @@ export function initCookies() {
 
   // Réglages lus par tarteaucitron à son chargement (textes de la maquette)
   window.tarteaucitronForceLanguage = getLang();
-  window.tarteaucitronForceExpire = 365;
+  // Durée du choix : 6 mois (recommandation CNIL), puis le bandeau revient.
+  window.tarteaucitronForceExpire = 180;
   window.tarteaucitronCustomText = {
     alertBigPrivacy: `<strong class="cookies-title">${t("cookies.title")}</strong>${t("cookies.text")}`,
     acceptAll: t("cookies.acceptAll"),
