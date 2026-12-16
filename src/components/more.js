@@ -12,6 +12,7 @@
 // quand tout est affiché. Se recalcule après un filtre (événement "inskip:filtered").
 // Au clic, les nouveaux éléments apparaissent en cascade (.is-more-in, rang dans
 // --more-i ; styles dans _states.scss). Rien si prefers-reduced-motion.
+// Émet "inskip:more-shown" (detail.items) sur la grille ; annulé, pas d'animation ici.
 
 import { topLevelItems } from "../utils/state.js";
 import { BREAKPOINTS, maxWidthQuery } from "../utils/env.js";
@@ -63,7 +64,10 @@ function setupMore(button, grid, defaults) {
     const before = topLevelItems(grid).filter((u) => u.classList.contains("is-more-hidden"));
     shown += step();
     render();
-    animateIn(before.filter((u) => !u.classList.contains("is-more-hidden")));
+    const added = before.filter((u) => !u.classList.contains("is-more-hidden"));
+    // Un module dédié peut prendre la main (ex. animations/member-reveal.js) en annulant l'événement.
+    const event = new CustomEvent("inskip:more-shown", { cancelable: true, detail: { items: added } });
+    if (grid.dispatchEvent(event)) animateIn(added);
     requestScrollRefresh();
   });
   document.addEventListener("inskip:filtered", (e) => {

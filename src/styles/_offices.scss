@@ -20,17 +20,6 @@ $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 
-@keyframes office-ping {
-  0% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-}
-
 // Avant l'entrée à l'écran : repères et liaisons cachés.
 [data-office-map].is-map-ready:not(.is-in) {
   [data-office-pin] {
@@ -66,23 +55,9 @@ $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
     transition: transform 0.35s $pop;
   }
 
-  // Onde autour du badge du repère courant.
-  > :first-child::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 8px;
-    border: 1px solid var(--_primitives---green-500, #dae94f);
-    opacity: 0;
-    pointer-events: none;
-  }
-
+  // Repère courant : léger grossissement du badge, sans onde autour.
   &.is-current > :first-child {
     transform: scale(1.2);
-  }
-
-  &.is-current > :first-child::after {
-    animation: office-ping 1.6s ease-out infinite;
   }
 }
 
@@ -138,20 +113,114 @@ $office-photo-radius: var(--_espacements---radius-md, 6px);
   }
 }
 
+// Détails d'une ligne regroupés par le JS ([data-office-more] > div) : en desktop,
+// sans boîte, ses enfants restent des cases de la grille de la ligne (Webflow).
+[data-office-more],
+[data-office-more] > * {
+  display: contents;
+}
+
+// Mobile : ligne repliée en « ville + flèche » ; la ligne courante (au scroll) se
+// déplie : photo, adresse, coordonnées. Dépliage en hauteur via grid 0fr → 1fr.
+@media (max-width: 991px) {
+  [data-office-row] {
+    grid-template-columns: 1fr auto;
+    row-gap: 0;
+
+    // Toutes les villes en couleur pleine (plus de gris pour les autres lignes).
+    &,
+    &.is-current {
+      color: var(--_thème---text-primary);
+    }
+
+    > :first-child {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    > :last-child {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
+      margin-top: 0;
+      opacity: 1;
+    }
+
+    [data-office-more] {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.45s cubic-bezier(0.6, 0, 0.4, 1);
+
+      > * {
+        display: flex;
+        flex-direction: column;
+        gap: var(--_espacements---space-8);
+        min-height: 0;
+        overflow: hidden;
+
+        > :first-child {
+          margin-top: var(--_espacements---space-24);
+        }
+
+        > * {
+          padding-top: 0;
+        }
+      }
+
+      &.is-current {
+        grid-template-rows: 1fr;
+        transition-duration: 0.7s;
+        transition-timing-function: $ease-out;
+      }
+    }
+
+    // Photo pleine largeur (masquée par Webflow sous 992 px).
+    [data-office-photo-box] {
+      display: block;
+      height: auto;
+      aspect-ratio: 3 / 2;
+      margin-bottom: var(--_espacements---space-8);
+      overflow: hidden;
+      border-radius: $office-photo-radius;
+    }
+
+    [data-office-photo] {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+}
+
 // Carte sans liste (page d'un bureau) : repères non cliquables.
 [data-office-map].is-static [data-office-pin] {
   cursor: default;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-office-pin].is-current > :first-child::after {
-    animation: none;
+// Page d'un bureau : les autres repères passent au second plan (badge plus
+// petit et éteint, ville en gris), le bureau de la page ressort seul.
+[data-office-map].is-static:has([data-office-pin].is-current) [data-office-pin]:not(.is-current) {
+  > :first-child {
+    transform: scale(0.8);
+    opacity: 0.35;
+    filter: grayscale(1);
   }
 
+  > :last-child {
+    color: var(--_thème---text-secondary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   [data-office-photo],
   [data-office-photo].is-current {
     clip-path: none;
     transform: none;
     transition: opacity 0.2s ease;
+  }
+
+  [data-office-row] [data-office-more] {
+    transition: none;
   }
 }

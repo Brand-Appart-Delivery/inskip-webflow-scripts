@@ -52,18 +52,86 @@
   min-width: 100%;
 }
 
-[data-slider-prev],
-[data-slider-next] {
-  &[aria-disabled="true"] {
-    opacity: 0.4;
-    cursor: default;
+// Boutons précédent / suivant (tous les sliders du site) : le style suit l'état,
+// pas la classe Webflow (avant, « suivant » était toujours plein, « précédent »
+// toujours en contour). Actif : plein (couleur du texte, flèche couleur du fond) ;
+// désactivé (aria-disabled, posé par slider.js) : contour pâle, flèche estompée.
+// Survol : la flèche sort dans son sens et revient de l'autre côté (250 % de sa
+// largeur : 16 px centrés dans 48 px doivent parcourir 32 px pour quitter la case),
+// sans changer de couleur ; appui : léger enfoncement. Variables du thème : marche
+// sur fond clair comme sur fond sombre.
+@keyframes slider-arrow-next {
+  45% {
+    transform: translateX(250%);
+    animation-timing-function: steps(1, end);
+  }
+  46% {
+    transform: translateX(-250%);
   }
 }
 
-// Tout tient à l'écran : pas de boutons
-[data-slider].is-static {
+@keyframes slider-arrow-prev {
+  45% {
+    transform: translateX(-250%);
+    animation-timing-function: steps(1, end);
+  }
+  46% {
+    transform: translateX(250%);
+  }
+}
+
+[data-slider] {
   [data-slider-prev],
   [data-slider-next] {
+    overflow: hidden;
+    border: 1px solid var(--_thème---text-primary);
+    background-color: var(--_thème---text-primary);
+    color: var(--_thème---bg-page);
+    opacity: 1;
+    cursor: pointer;
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      color 0.25s ease,
+      transform 0.2s ease;
+
+    &:active {
+      transform: scale(0.94);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--_thème---text-primary);
+      outline-offset: 2px;
+    }
+
+    &[aria-disabled="true"] {
+      border-color: var(--_thème---border-subtle);
+      background-color: transparent;
+      color: var(--_thème---text-tertiary);
+      cursor: default;
+      transform: none;
+    }
+  }
+
+  [data-slider-next]:not([aria-disabled="true"]):hover svg {
+    animation: slider-arrow-next 0.55s cubic-bezier(0.6, 0, 0.3, 1);
+  }
+
+  [data-slider-prev]:not([aria-disabled="true"]):hover svg {
+    animation: slider-arrow-prev 0.55s cubic-bezier(0.6, 0, 0.3, 1);
+  }
+}
+
+// Tout tient à l'écran : pas de boutons, de compteur ni de barre
+[data-slider].is-static {
+  [data-slider-prev],
+  [data-slider-next],
+  [data-slider-count],
+  [data-slider-static-hide] {
+    display: none;
+  }
+
+  :has(> [data-slider-bar]) {
     display: none;
   }
 }
@@ -165,6 +233,11 @@ $trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width=
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-slider] [data-slider-prev] svg,
+  [data-slider] [data-slider-next] svg {
+    animation: none !important;
+  }
+
   [data-slider].is-track [data-slider-track],
   [data-slider].is-track [data-slider-track] > * {
     transition: none;

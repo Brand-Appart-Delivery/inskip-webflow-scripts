@@ -6,15 +6,20 @@
 $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
 // Bouton à flèche : la flèche sort à droite et revient par la gauche.
+// 250 % de sa largeur : assez pour quitter entièrement sa case (une flèche de
+// 16 px centrée dans 40 px doit parcourir 28 px), sinon elle reste coupée au bord.
+// steps(1, end) au 45 % : le passage d'un côté à l'autre est instantané (sinon la
+// flèche traverse le centre en quelques ms et s'affiche une fois sur deux).
 @keyframes arrow-slide {
   0% {
     transform: none;
   }
   45% {
-    transform: translateX(150%);
+    transform: translateX(250%);
+    animation-timing-function: steps(1, end);
   }
   46% {
-    transform: translateX(-150%);
+    transform: translateX(-250%);
   }
   100% {
     transform: none;
@@ -31,62 +36,35 @@ $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 
-// Liens des colonnes du footer : léger glissement + filet vert qui se dessine,
-// les autres liens de la colonne s'estompent.
-footer nav ul {
-  li {
+// Liens du footer (colonnes et liens légaux) : couleur secondaire (comme les
+// adresses), blancs au survol (footer-link, footer-legal-link).
+// Réglages dans Webflow ; ici : la transition et le focus clavier.
+footer nav {
+  ul li {
     display: flex;
   }
 
   a {
-    position: relative;
     transition:
-      transform 0.35s $ease-out,
-      color 0.35s ease,
-      opacity 0.35s ease;
+      color 0.3s ease,
+      opacity 0.3s ease;
 
-    &::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      bottom: -2px;
-      width: 100%;
-      height: 1px;
-      background: var(--_primitives---green-500, #dae94f);
-      transform: scaleX(0);
-      transform-origin: right;
-      transition: transform 0.45s $ease-out;
-    }
-
-    &:hover,
     &:focus-visible {
-      transform: translateX(6px);
-      color: var(--_primitives---green-500, #dae94f);
-
-      &::after {
-        transform: scaleX(1);
-        transform-origin: left;
-      }
+      opacity: 1;
+      color: var(--_thème---text-primary, #fff);
     }
-  }
-
-  &:hover a:not(:hover) {
-    opacity: 0.55;
   }
 }
 
-// Bureaux du footer (liens vers leur page) : le nom passe au vert, léger glissement.
+// Bureaux du footer (liens vers leur page) : le nom passe au vert, sans déplacement.
 [data-footer-office] {
   > :first-child {
-    transition:
-      color 0.35s ease,
-      transform 0.35s $ease-out;
+    transition: color 0.35s ease;
   }
 
   &:hover > :first-child,
   &:focus-visible > :first-child {
     color: var(--_primitives---green-500, #dae94f);
-    transform: translateX(6px);
   }
 }
 
@@ -106,6 +84,44 @@ footer nav ul {
   transform: scale(1.04);
 }
 
+// Carte « Projet phare » des méga-menus (classe .mega-visual du design system) :
+// toute la carte mène au lien, la photo zoome à peine (grande carte : 1.015), le filet du
+// lien passe au blanc et sa flèche fait l'aller-retour (comme les boutons à flèche).
+[data-mega-panel] .mega-visual {
+  > img {
+    transition: transform 0.6s $ease-out;
+  }
+
+  .link-arrow {
+    // Zone cliquable étendue à la carte.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .icon {
+      overflow: hidden;
+    }
+  }
+
+  &:hover,
+  &:focus-within {
+    > img {
+      transform: scale(1.015);
+    }
+
+    .link-arrow {
+      border-bottom-color: var(--_thème---text-primary);
+    }
+
+    .link-arrow .icon svg {
+      animation: arrow-slide 0.55s cubic-bezier(0.6, 0, 0.3, 1);
+    }
+  }
+}
+
 // Variante data-hover-zoom="clip" : image arrondie sans bloc qui la masque (cartes du
 // blog). L'image se découpe elle-même pendant qu'elle grossit : ses bords et ses
 // coins restent en place, seule la photo zoome. Rayon : --zoom-radius (12px par défaut).
@@ -122,7 +138,59 @@ footer nav ul {
   clip-path: inset(1.923% round calc(var(--zoom-radius, var(--_espacements---radius-lg, 12px)) / 1.04));
 }
 
+// Lignes d'index (404 « Par où commencer ») : le titre glisse un peu, la description
+// passe en couleur primaire, le bouton se remplit et la flèche fait l'aller-retour.
+// Classe .index-row du design system : aucun attribut à poser.
+.index-row {
+  .index-row-name {
+    transition: transform 0.5s $ease-out;
+  }
+
+  .index-row-desc {
+    transition: color 0.3s ease;
+  }
+
+  .icon-btn {
+    overflow: hidden;
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  &:hover,
+  &:focus-visible {
+    .index-row-name {
+      transform: translateX(8px);
+    }
+
+    .index-row-desc {
+      color: var(--_thème---text-primary);
+    }
+
+    .icon-btn {
+      border-color: transparent;
+      background-color: var(--_thème---action-primary);
+      color: var(--_thème---text-on-accent);
+    }
+
+    .icon-btn svg {
+      animation: arrow-slide 0.55s cubic-bezier(0.6, 0, 0.3, 1);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .index-row:hover .index-row-name,
+  .index-row:focus-visible .index-row-name {
+    transform: none;
+  }
+
+  .index-row:hover .icon-btn svg,
+  .index-row:focus-visible .icon-btn svg {
+    animation: none;
+  }
+
   :hover > [data-hover-zoom="clip"],
   :focus-within > [data-hover-zoom="clip"] {
     clip-path: inset(0 round var(--zoom-radius, var(--_espacements---radius-lg, 12px)));
@@ -135,23 +203,14 @@ footer nav ul {
     transform: none;
   }
 
-  [data-footer-office] > :first-child {
-    transition: none;
-  }
-
-  [data-footer-office]:hover > :first-child {
-    transform: none;
-  }
-
-  .btn-split:hover > :last-child svg {
+  .btn-split:hover > :last-child svg,
+  [data-mega-panel] .mega-visual:hover .link-arrow .icon svg,
+  [data-mega-panel] .mega-visual:focus-within .link-arrow .icon svg {
     animation: none;
   }
 
-  footer nav ul a {
-    transition: none;
-
-    &:hover {
-      transform: none;
-    }
+  [data-mega-panel] .mega-visual:hover > img,
+  [data-mega-panel] .mega-visual:focus-within > img {
+    transform: none;
   }
 }

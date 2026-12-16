@@ -10,17 +10,19 @@
 //     [data-search-empty]                  message « aucun résultat »
 //
 // OPTION :
-//   data-search-limit="4"   (sur le groupe) nombre de liens montrés avant toute saisie
+//   data-search-limit="3"   (sur le groupe) nombre de liens montrés avant toute saisie
 //
 // Recherche sans accents ni casse, sur tout le texte du lien (titre + client…) ;
 // chaque mot tapé doit s'y trouver. Les groupes sans résultat sont masqués.
 // Clavier : Flèche bas / haut entre le champ et les résultats, Entrée ouvre le
 // premier résultat, Échap vide le champ (puis ferme le menu).
 // État : .is-hidden sur les items et groupes écartés (styles dans _states.scss).
+// Zone de résultats qui défile (trouvée seule) : barre de défilement masquée,
+// .has-more tant qu'il reste des résultats plus bas (fondu, voir _header.scss).
 
 import { slugify } from "../utils/state.js";
 
-const DEFAULT_LIMIT = 4;
+const DEFAULT_LIMIT = 3;
 
 function setupSearch(panel) {
   const input = panel.querySelector("[data-search-input]");
@@ -40,6 +42,21 @@ function setupSearch(panel) {
 
   if (empty) empty.setAttribute("role", "status");
 
+  // Bloc qui défile : premier parent des groupes avec overflow-y auto/scroll.
+  let scroller = groups[0]?.group.parentElement || null;
+  while (scroller && scroller !== panel && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+    scroller = scroller.parentElement;
+  }
+  if (scroller === panel) scroller = null;
+  scroller?.classList.add("search-scroll");
+  const updateMore = () => {
+    if (!scroller) return;
+    const more = scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 4;
+    scroller.classList.toggle("has-more", more);
+  };
+  scroller?.addEventListener("scroll", updateMore, { passive: true });
+  window.addEventListener("resize", updateMore);
+
   function apply() {
     const words = slugify(input.value).split("-").filter(Boolean);
     let total = 0;
@@ -56,6 +73,7 @@ function setupSearch(panel) {
       total += shown;
     });
     empty?.classList.toggle("is-hidden", total > 0);
+    updateMore();
   }
 
   const visibleLinks = () => groups.flatMap(({ items }) => items).filter(({ unit }) => !unit.classList.contains("is-hidden")).map(({ link }) => link);
@@ -97,6 +115,7 @@ function setupSearch(panel) {
     requestAnimationFrame(() => {
       input.focus({ preventScroll: true });
       input.select();
+      updateMore();
     });
   });
 

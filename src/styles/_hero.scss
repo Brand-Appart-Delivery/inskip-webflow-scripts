@@ -1,0 +1,86 @@
+// src/styles/_hero.scss — heros des fiches (missions, secteurs, offres), maquettes V2.
+
+// Mot clé du titre en couleur d'accent (title-accent.js) : dégradé du bleu de la
+// marque vers un bleu-violet (mélange à parts égales avec le violet 500 : seul, il
+// est trop pâle sur fond clair), de gauche à droite, découpé dans le texte.
+// Titre découpé en mots par l'entrée du hero (hero-intro.js) : le dégradé est porté
+// par chaque mot (un parent ne découpe pas le texte de mots animés), recalé par le
+// JS pour rester continu (--accent-w, --accent-x).
+$accent-gradient: linear-gradient(
+  90deg,
+  var(--_primitives---blue-500, #0053de) 0%,
+  color-mix(in oklab, var(--_primitives---blue-500, #0053de), var(--_primitives---violet-500, #8e95c6)) 100%
+);
+
+.title-accent {
+  color: var(--_thème---text-accent, #0053de);
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    &,
+    .hero-word-inner {
+      background-image: $accent-gradient;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      // Espacement des lettres négatif : la dernière lettre déborde de la boîte, et
+      // le dégradé s'arrête à la boîte (lettre rognée). Boîte élargie, sans décalage.
+      padding-right: 0.12em;
+      margin-right: -0.12em;
+    }
+
+    &:has(.hero-word-inner) {
+      background-image: none;
+    }
+
+    // Masque du mot (entrée du hero) : même place en plus, sinon il rogne la lettre.
+    .hero-word {
+      padding-right: 0.12em;
+      margin-right: -0.12em;
+    }
+
+    .hero-word-inner {
+      // Au moins le mot entier, quoi qu'il arrive (jamais de lettre sans dégradé).
+      background-size: max(var(--accent-w, 100%), 100%) 100%;
+      background-position: var(--accent-x, 0) 0;
+      background-repeat: no-repeat;
+    }
+  }
+}
+
+// Bloc « Nos références » sans aucun logo (liste CMS vide) : masqué en entier,
+// sinon le titre et le filet restent seuls.
+[data-hero-refs]:not(:has(.w-dyn-item)) {
+  display: none;
+}
+
+// Heros mission / secteur : paragraphes de l'intro espacés comme la home
+// (12px entre eux, rien sous le dernier : le gap du bloc gère l'écart avec le bouton).
+:is([data-mission-hero], [data-secteur-hero]) .w-richtext {
+  > p {
+    margin-bottom: 0;
+  }
+  > p + p {
+    margin-top: 12px;
+  }
+}
+
+// Fil d'Ariane des héros : même distance à la nav et au titre sur toutes les pages.
+// Le fil est le 1er enfant d'un bloc en flex dont l'écart (gap) est le grand écart
+// titre → texte réglé dans Webflow ; on impose cet écart partout et on le réduit
+// sous le fil seul (marge négative), pour qu'il reste proche de son titre.
+$hero-gap: clamp(2.5rem, 0.563rem + 8.263vw, 8rem); // titre → texte (40 → 128 px)
+$hero-bc-top: clamp(2.5rem, 1.972rem + 2.254vw, 4rem); // nav → fil (40 → 64 px)
+$hero-bc-title: clamp(2rem, 1.648rem + 1.502vw, 3rem); // fil → titre (32 → 48 px)
+
+.page-hero:has(.breadcrumb:first-child) {
+  padding-top: $hero-bc-top;
+
+  // Sauf l'étude de cas (héros centré, écart unique de 48 px : fil et titre déjà justes).
+  :has(> .breadcrumb:first-child):not(.cas-t-hero-content) {
+    row-gap: $hero-gap;
+
+    > .breadcrumb:first-child {
+      margin-bottom: calc(#{$hero-bc-title} - #{$hero-gap});
+    }
+  }
+}

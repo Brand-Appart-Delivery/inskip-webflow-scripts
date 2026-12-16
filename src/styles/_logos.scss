@@ -1,0 +1,19 @@
+// src/styles/_logos.scss — logos recadrés par components/logo-trim.js.
+// Masqués le temps du recadrage (quelques ms) pour ne pas les voir sauter.
+.is-logo-wait {
+  visibility: hidden;
+}
+
+// Logos recadrés dans une bande qui défile : chaque case prend la largeur de son
+// logo (au lieu d'une largeur fixe où les grands logos débordaient et se touchaient)
+// et le même écart sépare tous les logos, copies comprises.
+[data-marquee] :has(> img[data-logo-trim]) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  padding-left: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
+  padding-right: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
+}

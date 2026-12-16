@@ -1,0 +1,27 @@
+// src/styles/_footer.scss — footer (composant Webflow).
+//
+// Desktop : la ligne sous les bureaux va du trait vertical (bord de la colonne
+// marque) jusqu'au bord droit de l'écran. Le bloc bureaux déborde de l'écart entre
+// colonnes à gauche et de la marge du footer à droite ; son padding remet le contenu
+// en place. Repéré par ses liens [data-footer-office] (pas de classe Webflow).
+@media (min-width: 992px) {
+  footer :has(> * > [data-footer-office]) {
+    --footer-gap: var(--_espacements---space-64, 64px);
+    --footer-pad: clamp(1.25rem, 5.6338vw - 0.0704rem, 5rem);
+    margin-left: calc(-1 * var(--footer-gap));
+    margin-right: calc(-1 * var(--footer-pad));
+    padding-left: var(--footer-gap);
+    padding-right: var(--footer-pad);
+  }
+}
+
+// Colonnes de liens (Missions, Secteurs, INSKIP) : chacune prend la largeur de son
+// contenu et elles se répartissent d'un bord à l'autre. En colonnes égales, la
+// dernière (liens courts) laissait un grand vide à droite ; elle finit maintenant
+// au bord droit, comme le dernier bureau au-dessus.
+@media (min-width: 768px) {
+  footer nav[data-link-reveal] {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+}

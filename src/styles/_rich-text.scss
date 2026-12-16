@@ -1,0 +1,104 @@
+// Texte riche CMS : corps des articles ([data-res-body], content/res-body.js) et
+// blocs de résultats des études de cas ([data-cas-bullets]). Maquette : intertitres
+// 32/40, listes à tiret « — » séparées par des filets, citation avec barre à gauche.
+
+// Liste « — » avec filets entre les lignes (résultats d'étude de cas, listes d'article).
+@mixin dash-list($size: 14px, $line: 22px, $pad: 12px) {
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    margin: 0;
+    padding: $pad 0 $pad 32px;
+    border-top: 1px solid var(--_thème---border-default, #e4e4ec);
+    font-size: $size;
+    line-height: $line;
+
+    &::before {
+      content: "—";
+      position: absolute;
+      left: 0;
+      top: $pad;
+      color: var(--_thème---text-tertiary, #9a9aae);
+    }
+  }
+}
+
+[data-cas-bullets] {
+  @include dash-list;
+
+  p {
+    margin: 0 0 12px;
+  }
+}
+
+[data-res-body] {
+  @include dash-list(16px, 26px, 16px);
+
+  > * {
+    margin-top: 0;
+  }
+
+  p {
+    margin: 0 0 16px;
+  }
+
+  h2,
+  h3 {
+    margin: 32px 0 24px;
+    font-weight: 500;
+    color: var(--_thème---text-primary, #00002e);
+  }
+
+  h2 {
+    font-size: 32px;
+    line-height: 40px;
+    letter-spacing: -0.02em;
+  }
+
+  h3 {
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: -0.01em;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  ul,
+  ol {
+    margin: 8px 0 32px;
+    border-bottom: 1px solid var(--_thème---border-default, #e4e4ec);
+  }
+
+  blockquote {
+    margin: 32px 0;
+    padding: 4px 0 4px 32px;
+    border-left: 1px solid var(--_thème---border-strong, rgba(0, 0, 46, 0.25));
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--_thème---text-primary, #00002e);
+  }
+
+  @media (max-width: 767px) {
+    h2 {
+      margin-top: 40px;
+      font-size: 26px;
+      line-height: 32px;
+    }
+
+    blockquote {
+      padding-left: 20px;
+      font-size: 20px;
+      line-height: 26px;
+    }
+  }
+}

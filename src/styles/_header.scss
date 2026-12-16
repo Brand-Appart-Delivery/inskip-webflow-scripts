@@ -3,17 +3,37 @@
 
 $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
+// Thème clair : mêmes variables que :root (le contenu du header suit seul).
+// Recopiées dans le code head (webflow/head-code.html) pour les heros clairs.
+@mixin theme-light {
+  --_thème---bg-page: var(--_primitives---white);
+  --_thème---text-primary: var(--_primitives---navy-900);
+  --_thème---text-secondary: var(--_primitives---neutral-600);
+  --_thème---text-tertiary: var(--_primitives---neutral-400);
+  --_thème---text-accent: var(--_primitives---blue-500);
+  --_thème---bg-subtle: var(--_primitives---neutral-50);
+  --_thème---bg-muted: var(--_primitives---neutral-100);
+  --_thème---border-subtle: var(--_primitives---navy-a10);
+  --_thème---border-default: var(--_primitives---neutral-200);
+  --_thème---border-strong: var(--_primitives---navy-a25);
+  --_thème---icon-default: var(--_primitives---navy-900);
+  --_thème---icon-muted: var(--_primitives---neutral-600);
+  color: var(--_primitives---navy-900);
+}
+
 // Header en verre dépoli : la page défile dessous (réglages du prototype).
 // Le flou est sur ::before : posé sur le header, il enfermerait le menu mobile
 // (position fixed) dans la hauteur du header.
+// Pas de transition sur background-color : en remontant en haut de page, le fond
+// passait de transparent à la couleur du bloc suivant (.is-top) en 0,4 s et le blanc
+// de la page se voyait sous le flou (flash). Le verre (::before) garde sa transition.
 header[data-header].has-theme-switch {
   --header-glass: rgba(11, 5, 56, 0.72);
   background-color: transparent;
   transition:
     translate 0.5s $ease-out,
     color 0.4s ease,
-    border-color 0.4s ease,
-    background-color 0.4s ease;
+    border-color 0.4s ease;
 
   &::before {
     content: "";
@@ -23,15 +43,39 @@ header[data-header].has-theme-switch {
     background-color: var(--header-glass);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    transition: background-color 0.4s ease;
+    transition:
+      background-color 0.4s ease,
+      opacity 0.4s ease;
     pointer-events: none;
+  }
+
+  // Premier thème posé par le JS : appliqué d'un coup, sans fondu depuis le style
+  // Webflow (sombre) ou celui du code head (clair sur les heros clairs).
+  &.is-theme-init {
+    &,
+    &::before,
+    * {
+      transition: none !important;
+    }
   }
 
   // Haut de page : couleur du bloc suivant sous le verre (header-theme.js).
   // Sur le header lui-même : un fond passe aussi sous la bordure du bas,
   // sinon le blanc de la page s'y voit (filet blanc).
+  // Pas de verre en haut de page : le header a exactement la couleur du hero
+  // (comme le proto, et comme le code head avant le JS : pas de saut de teinte
+  // au chargement). Le flou arrive en fondu dès qu'on défile. Gardé avec un
+  // méga-menu ou le menu mobile ouverts.
   &.is-top {
     background-color: var(--header-under, transparent);
+
+    &:not(.is-mega-open)::before {
+      opacity: 0;
+    }
+
+    html.is-menu-open &::before {
+      opacity: 1;
+    }
   }
 
   // Bouton de méga-menu ouvert : souligné, chevron retourné (prototype).
@@ -87,23 +131,346 @@ header[data-header].has-theme-switch {
     }
   }
 
-  // Thème clair : mêmes variables que :root (le contenu du header suit seul).
-  // Pas pendant que le menu mobile (dans le header) est ouvert : il reste sombre.
-  html:not(.is-menu-open) &.is-light {
-    --_thème---bg-page: var(--_primitives---white);
-    --_thème---text-primary: var(--_primitives---navy-900);
-    --_thème---text-secondary: var(--_primitives---neutral-600);
-    --_thème---text-tertiary: var(--_primitives---neutral-400);
-    --_thème---text-accent: var(--_primitives---blue-500);
-    --_thème---bg-subtle: var(--_primitives---neutral-50);
-    --_thème---bg-muted: var(--_primitives---neutral-100);
-    --_thème---border-subtle: var(--_primitives---navy-a10);
-    --_thème---border-default: var(--_primitives---neutral-200);
-    --_thème---border-strong: var(--_primitives---navy-a25);
-    --_thème---icon-default: var(--_primitives---navy-900);
-    --_thème---icon-muted: var(--_primitives---neutral-600);
+  // Header clair sur les sections claires (header-theme.js).
+  &.is-light {
+    @include theme-light;
     --header-glass: rgba(255, 255, 255, 0.88);
-    color: var(--_primitives---navy-900);
+  }
+
+  // Menu mobile ouvert (il est dans le header) : header et menu en blanc,
+  // quel que soit le fond de la page. Fond plein, sans la couleur du bloc
+  // suivant (.is-top) qui griserait le verre.
+  html.is-menu-open & {
+    @include theme-light;
+    --header-glass: var(--_primitives---white);
+    background-color: var(--_primitives---white);
+  }
+}
+
+// Menu mobile : pas de filet au-dessus de la 1re rubrique, il doublait la
+// bordure du bas du header.
+[data-mobile-menu] [data-accordion-item]:first-child {
+  border-top: 0;
+}
+
+// Entrée de la nav au premier chargement de la session (header-intro.js) :
+// chaque élément descend en fondu, décalé de 60 ms (--intro-i = rang).
+@keyframes nav-intro {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+header[data-header].is-intro [style*="--intro-i"] {
+  animation: nav-intro 0.7s $ease-out both;
+  animation-delay: calc(150ms + var(--intro-i) * 60ms);
+}
+
+// Filets : bordures masquées, redessinées en ::after à leur couleur Webflow.
+@keyframes nav-line-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes nav-line-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+header[data-header].is-intro {
+  border-bottom-color: transparent;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background-color: var(--intro-line);
+    transform-origin: left;
+    animation: nav-line-x 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+    pointer-events: none;
+  }
+
+  > :first-child {
+    position: relative;
+    border-right-color: transparent;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: -1px;
+      width: 1px;
+      background-color: var(--intro-line-logo);
+      transform-origin: top;
+      animation: nav-line-y 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
+      pointer-events: none;
+    }
+  }
+}
+
+// Liens de la nav desktop : au survol, le lien survolé reste en couleur principale
+// et les autres passent en secondaire (Webflow faisait l'inverse : .nav-item:hover).
+@media (hover: hover) {
+  header[data-header] nav > a {
+    transition: color 0.3s ease;
+
+    &:hover {
+      color: var(--_thème---text-primary);
+    }
+  }
+
+  header[data-header] nav:has(> a:hover) > a:not(:hover) {
+    color: var(--_thème---text-secondary);
+  }
+}
+
+// Bouton flèche des rubriques et bouton retour : même survol que le burger
+// (fond un cran plus foncé, pas de contour), au survol de toute la ligne.
+[data-mobile-menu] [data-accordion-trigger]:hover > :last-child,
+[data-menu-back]:hover > :first-child {
+  border-color: transparent;
+  background-color: var(--_thème---border-default);
+}
+
+// Sous-page du menu mobile (header-menu.js) : calque plein écran, header compris,
+// qui arrive par la droite (animation en JS). Une ombre douce sur son bord gauche
+// le détache du menu qui recule dessous.
+[data-menu-sub] {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  display: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--_thème---bg-page);
+  color: var(--_thème---text-primary);
+  box-shadow: -12px 0 32px rgba(0, 0, 23, 0.08);
+
+  &.is-open {
+    display: block;
+  }
+}
+
+// Barre du haut : même hauteur et même filet que le header, reste en place au scroll.
+.menu-sub-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: var(--menu-bar-h, 64px);
+  padding: 0 var(--_espacements---grid-margin);
+  border-bottom: 1px solid var(--_thème---border-subtle);
+  background-color: var(--_thème---bg-page);
+}
+
+// Retour : flèche à gauche, puis le nom de la rubrique.
+.menu-sub-back {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--_thème---text-secondary);
+  cursor: pointer;
+  transition: color 0.25s ease;
+
+  &:hover {
+    color: var(--_thème---text-primary);
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+
+.menu-sub-body {
+  padding: var(--_espacements---space-24) var(--_espacements---grid-margin)
+    max(var(--_espacements---space-40), env(safe-area-inset-bottom));
+}
+
+// Hiérarchie du menu mobile, 3 niveaux :
+// 1. rubriques et liens du menu principal + titre de sous-page (grands) ;
+// 2. liste d'une sous-page (moyenne) ;
+// 3. retour, « Tous nos… », langues (petits).
+.menu-sub-title {
+  margin: 0 0 var(--_espacements---space-16);
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+// Pas de filet au-dessus du 1er élément de la liste (la barre en a déjà un).
+.menu-sub-body [data-accordion-panel] > :first-child > :first-child {
+  border-top-color: transparent;
+}
+
+@media (max-width: 991px) {
+  [data-mobile-menu] [data-accordion-trigger],
+  [data-mobile-menu] nav > :not([data-menu-foot]) > a {
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  // Les langues ne vivent que dans le pied du menu burger, pas dans la barre du header.
+  header[data-header] [data-lang-switch]:not([data-mobile-menu] *) {
+    display: none;
+  }
+}
+
+// Menu mobile (header-menu.js) : il se déroule depuis le header, ses lignes
+// arrivent en cascade ; à la fermeture il remonte, plus vite.
+// .is-closing le garde affiché le temps de la sortie (MENU_CLOSE_MS = 320 ms).
+@keyframes menu-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes menu-out {
+  from {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.6;
+  }
+}
+
+@keyframes menu-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+// Pied du menu (CTA + langues) : il monte du bas de l'écran pendant que le menu
+// se déroule, et redescend pendant qu'il remonte.
+@keyframes menu-foot-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes menu-foot-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (max-width: 991px) {
+  // Le scroll du menu ne se propage pas à la page en butée (pas de rebond derrière).
+  // Sa marge du bas passe dans le pied, collé en bas.
+  [data-mobile-menu] {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0;
+
+    > :first-child {
+      min-height: 100%;
+    }
+  }
+
+  // Pied collé en bas de l'écran (en bas du menu s'il est court, par-dessus la
+  // liste qui défile sinon, avec un fondu au-dessus).
+  [data-menu-foot] {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: auto;
+    margin-left: calc(-1 * var(--_espacements---grid-margin));
+    margin-right: calc(-1 * var(--_espacements---grid-margin));
+    padding: var(--_espacements---space-24) var(--_espacements---grid-margin)
+      max(var(--_espacements---space-24), env(safe-area-inset-bottom));
+    background-color: var(--_thème---bg-page);
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 100%;
+      height: 24px;
+      background: linear-gradient(to top, var(--_thème---bg-page), rgba(255, 255, 255, 0));
+      pointer-events: none;
+    }
+  }
+
+  [data-mobile-menu].is-closing {
+    display: block;
+    animation: menu-out 0.32s cubic-bezier(0.6, 0, 0.8, 0.2) both;
+
+    [data-menu-foot] {
+      animation: menu-foot-out 0.22s cubic-bezier(0.6, 0, 0.8, 0.2) both;
+    }
+  }
+
+  [data-mobile-menu].is-open {
+    animation: menu-in 0.5s $ease-out both;
+
+    // menu > nav > groupe > ligne (rubrique, lien, bouton, langues)
+    > * > * > * {
+      animation: menu-line-in 0.45s $ease-out both;
+      animation-delay: calc(0.08s + var(--menu-i, 0) * 0.035s);
+    }
+
+    // Le pied bouge d'un bloc, sans cascade de ses lignes.
+    [data-menu-foot] {
+      animation: menu-foot-in 0.55s $ease-out 0.12s both;
+
+      > * {
+        animation: none;
+      }
+    }
+  }
+}
+
+// Burger ↔ croix : l'icône qui apparaît tourne et grandit en fondu.
+// Icônes : 1er enfant = burger, dernier = croix (affichage par Webflow).
+@keyframes burger-icon-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+[data-menu-toggle].is-animated {
+  &:not(.is-open) > :first-child,
+  &.is-open > :last-child {
+    animation: burger-icon-in 0.35s $ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mobile-menu].is-open,
+  [data-mobile-menu].is-open > * > * > *,
+  [data-mobile-menu] [data-menu-foot],
+  [data-menu-toggle].is-animated > * {
+    animation: none !important;
   }
 }
 
@@ -126,15 +493,15 @@ header[data-header].has-theme-switch {
 }
 
 // Ouverture d'un méga-menu : il se déroule depuis le header.
+// Pas de translation : le panneau se déroule sous la ligne du header sans jamais
+// passer par-dessus.
 @keyframes mega-in {
   from {
     opacity: 0;
-    transform: translateY(-10px);
     clip-path: inset(0 0 100% 0);
   }
   to {
     opacity: 1;
-    transform: none;
     clip-path: inset(0 0 0 0);
   }
 }
@@ -143,7 +510,115 @@ header[data-header].has-theme-switch {
   animation: mega-in 0.5s $ease-out both;
 }
 
-// Détail du méga-menu qui change au survol d'une ligne : fondu court.
+// Fermeture : l'ouverture jouée à l'envers, le panneau remonte dans le header
+// (380 ms = MEGA_CLOSE_MS de header-menu.js, qui retire .is-closing ensuite).
+// Il reste opaque pendant qu'il se replie et ne s'efface qu'à la fin : un fondu
+// sur toute la durée le laissait voir en « fantôme » par-dessus la page.
+// Nom d'animation distinct : sinon le navigateur reprendrait mega-in déjà finie.
+@keyframes mega-out {
+  from {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@media (min-width: 992px) {
+  [data-mega-panel].is-closing {
+    display: block;
+    pointer-events: none;
+
+    > * {
+      animation: mega-out 0.38s cubic-bezier(0.5, 0, 0.3, 1) both;
+    }
+  }
+}
+
+// Méga-menu pleine largeur : les fonds vont d'un bord à l'autre de l'écran, le
+// contenu reste aligné sur la grille du site (conteneur 1440 px moins ses marges).
+// La colonne de gauche commence au bord du contenu ; le visuel de droite déborde
+// jusqu'au bord droit (texte réaligné sur la grille).
+@media (min-width: 992px) {
+  [data-mega-panel] {
+    --mega-gutter: max(
+      var(--_espacements---grid-margin),
+      calc((100vw - 1440px) / 2 + var(--_espacements---grid-margin))
+    );
+    padding-left: 0;
+    padding-right: 0;
+    // top: 100 % se cale à l'intérieur de la bordure basse du header : 1 px de
+    // plus pour laisser la ligne visible au-dessus du panneau.
+    margin-top: 1px;
+
+    > :first-child {
+      max-width: none;
+      border-radius: 0;
+    }
+  }
+
+  // Panneaux à colonnes (Missions, Secteurs) : liste | détail | visuel.
+  [data-mega-panel]:has([data-mega-detail]) > :first-child {
+    padding-left: var(--mega-gutter);
+
+    > :first-child {
+      padding-left: 0;
+    }
+  }
+
+  [data-mega-detail] {
+    // Visuel (dernier bloc) jusqu'au bord droit.
+    > :last-child:not(:first-child) {
+      width: calc(400px + var(--mega-gutter));
+      padding-right: calc(var(--_espacements---space-28) + var(--mega-gutter));
+    }
+
+    // Détail sans visuel : c'est lui qui va jusqu'au bord.
+    > :only-child {
+      width: calc(460px + var(--mega-gutter));
+      padding-right: calc(var(--_espacements---space-48) + var(--mega-gutter));
+    }
+  }
+
+  // Hauteur fixe : tous les détails sont empilés dans la même case de grille
+  // (seul l'actif est visible). Le panneau prend la hauteur du plus grand détail,
+  // et ne bouge plus d'une ligne survolée à l'autre.
+  :has(> [data-mega-detail]) {
+    display: grid;
+  }
+
+  [data-mega-detail] {
+    display: flex;
+    grid-area: 1 / 1;
+    visibility: hidden;
+
+    &.is-active {
+      visibility: visible;
+    }
+
+    // Colonne texte : les offres restent sous l'intro, l'espace libre va en bas.
+    > :not(:last-child),
+    > :only-child {
+      justify-content: flex-start;
+    }
+  }
+
+  // Recherche : contenu dans la grille.
+  [data-mega-panel]:not(:has([data-mega-detail])) > :first-child {
+    padding-left: var(--mega-gutter);
+    padding-right: var(--mega-gutter);
+  }
+}
+
+// Détail du méga-menu qui change au survol d'une ligne (.is-swap, posé par
+// header-menu.js seulement à ce moment-là, pas à l'ouverture d'un panneau) :
+// le texte monte en fondu ; le visuel de droite ne bouge pas, il se fond par-dessus
+// l'ancien (.is-leaving : l'ancien détail garde son visuel affiché le temps du fondu).
 @keyframes mega-swap {
   from {
     opacity: 0;
@@ -151,8 +626,38 @@ header[data-header].has-theme-switch {
   }
 }
 
-[data-mega-detail].is-active {
-  animation: mega-swap 0.3s $ease-out both;
+@keyframes mega-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-mega-detail].is-swap {
+  z-index: 1;
+
+  > * {
+    animation: mega-swap 0.3s $ease-out both;
+  }
+
+  > :last-child:not(:first-child) {
+    animation: mega-fade 0.3s ease both;
+  }
+
+  // Même carte que le détail précédent : elle ne bouge pas.
+  &.is-same-visual > :last-child:not(:first-child) {
+    animation: none;
+  }
+}
+
+@media (min-width: 992px) {
+  [data-mega-detail].is-leaving {
+    visibility: visible;
+
+    > :not(:last-child),
+    > :only-child {
+      visibility: hidden;
+    }
+  }
 }
 
 // Recherche (site-search.js) : résultat survolé ou au clavier en couleur d'accent.
@@ -164,6 +669,21 @@ header[data-header].has-theme-switch {
 
   &:focus-visible {
     outline: none;
+  }
+}
+
+// Résultats de recherche (site-search.js) : défilement sans barre visible ; tant
+// qu'il reste des résultats plus bas, le bas du bloc s'efface en fondu.
+.search-scroll {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &.has-more {
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 96px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 96px), transparent);
   }
 }
 
@@ -187,14 +707,15 @@ header[data-header].has-theme-switch {
 
 @media (prefers-reduced-motion: reduce) {
   [data-mega-panel].is-open > *,
-  [data-mega-detail].is-active {
+  [data-mega-detail].is-swap > * {
     animation: none;
   }
 }
 
 // Arrivée sur le footer : la nav remonte hors de l'écran (header-away.js).
-// Elle reste visible tant que le focus clavier est dedans.
-header[data-header].is-away:not(:focus-within) {
+// Elle reste visible tant que le focus clavier est dedans (:focus-visible : après
+// un clic souris sur un bouton du méga-menu, le focus y reste mais ne compte pas).
+header[data-header].is-away:not(:has(:focus-visible)) {
   translate: 0 -100%;
 }
 
@@ -203,7 +724,6 @@ header[data-header].is-away:not(:focus-within) {
   header[data-header].has-theme-switch {
     transition:
       color 0.4s ease,
-      border-color 0.4s ease,
-      background-color 0.4s ease;
+      border-color 0.4s ease;
   }
 }

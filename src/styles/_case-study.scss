@@ -1,0 +1,139 @@
+// Page Étude de cas (content/case-study.js) : cartes d'actions, puces « — » des
+// résultats, contexte en deux tailles, sommaire actif, chiffres sur l'image.
+
+// Contexte : 1er paragraphe en grand (style Webflow), la suite plus petite et grise.
+[data-cas-context] {
+  > p {
+    margin: 0;
+  }
+
+  > p + p {
+    max-width: 720px;
+    margin: 32px auto 0;
+    font-size: 16px;
+    line-height: 26px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--_thème---text-secondary, #4b4b63);
+  }
+}
+
+// Actions : grille de cartes blanches numérotées (maquette : 416 × 264, 3 colonnes).
+[data-cas-steps].is-steps {
+  font-size: inherit;
+}
+
+.cas-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (max-width: 991px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 767px) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.cas-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  min-height: 264px;
+  margin: 0;
+  padding: 32px;
+  border-radius: var(--_espacements---radius-lg, 12px);
+  background: var(--_primitives---white, #fff);
+  color: var(--_thème---text-primary, #00002e);
+
+  @media (max-width: 767px) {
+    min-height: 0;
+    gap: 32px;
+    padding: 24px;
+  }
+}
+
+.cas-step-num {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--_thème---text-accent, #0050dc);
+}
+
+.cas-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cas-step-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+
+  @media (max-width: 767px) {
+    font-size: 18px;
+    line-height: 26px;
+  }
+}
+
+.cas-step-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--_thème---text-secondary, #4b4b63);
+}
+
+// Sommaire : lien de la section visible sur fond gris clair.
+[data-cas-toc-link].is-active {
+  background-color: var(--_thème---bg-subtle, #f7f7fa);
+}
+
+[data-cas-toc-link]:hover {
+  background-color: var(--_thème---bg-subtle, #f7f7fa);
+}
+
+// Chiffres clés qui défilent en bas de l'image (même bande que l'accueil, en blanc).
+[data-cas-figures] {
+  pointer-events: none;
+
+  .stat-value {
+    font-size: 52px;
+    line-height: 1;
+    color: var(--_primitives---white, #fff);
+  }
+
+  .stat-label {
+    max-width: 140px;
+    font-size: 11px;
+    line-height: 14px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  // Séparateur : pastille vert citron, comme la maquette.
+  .home-figure-sep {
+    background-color: var(--_primitives---green-500, #dfe95c);
+  }
+
+  @media (max-width: 767px) {
+    .stat-value {
+      font-size: 28px;
+    }
+
+    .stat-label {
+      max-width: 110px;
+      font-size: 10px;
+      line-height: 12px;
+    }
+  }
+}

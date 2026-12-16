@@ -5,8 +5,10 @@
 //   [data-header]               le header (sticky)
 //   [data-footer] ou <footer>   le pied de page (balise <footer> du composant Footer)
 // ÉTAT : .is-away sur le header (styles dans _header.scss).
-// Jamais pendant qu'un menu est ouvert (menu mobile, méga-menu), ni quand le
-// focus clavier est dans la nav.
+// ÉVÉNEMENT : "inskip:header-away" émis sur le header à l'arrivée sur le footer :
+// header-menu.js y referme le méga-menu ouvert, qui part avec la nav.
+// Jamais pendant que le menu mobile est ouvert (page bloquée), ni quand le focus
+// clavier est dans la nav.
 
 import { onScrollFrame } from "../utils/scroll-loop.js";
 
@@ -20,10 +22,15 @@ export function initHeaderAway(root = document) {
   const footer = root.querySelector("[data-footer]") || root.querySelector("footer");
   if (!header || !footer) return;
 
+  let reached = false;
+
   onScrollFrame(() => {
-    const menuOpen =
-      document.documentElement.classList.contains("is-menu-open") || header.classList.contains("is-mega-open");
-    const away = !menuOpen && footer.getBoundingClientRect().top < window.innerHeight * THRESHOLD;
-    header.classList.toggle("is-away", away);
+    const menuOpen = document.documentElement.classList.contains("is-menu-open");
+    const nowReached = footer.getBoundingClientRect().top < window.innerHeight * THRESHOLD;
+    // Seulement au moment où l'on arrive : un méga-menu ouvert ensuite (au clavier,
+    // nav visible) n'est pas refermé à chaque image.
+    if (nowReached && !reached) header.dispatchEvent(new CustomEvent("inskip:header-away"));
+    reached = nowReached;
+    header.classList.toggle("is-away", !menuOpen && reached && !header.classList.contains("is-mega-open"));
   });
 }

@@ -9,10 +9,25 @@
     puis le tunnel (npm run dev), avec rechargement automatique.
 -->
 <!-- Entrée du hero : titre masqué dès le premier affichage, 1,2 s maximum
-     (main.js lance l'animation s'il arrive avant, sinon le titre s'affiche). -->
-<style>html.inskip-intro [data-hero-title],html.inskip-intro [data-hero-fade]{visibility:hidden}</style>
+     ([data-hero-title], sinon le h1 du 1er bloc de main : hero de chaque page)
+     (main.js lance l'animation s'il arrive avant, sinon le titre s'affiche).
+     Header : dès le premier affichage, la couleur du haut du hero (celle que main.js
+     lui donne ensuite en haut de page), pas de saut au chargement :
+     - par défaut #0c063c (haut du dégradé des heros sombres) ;
+     - home et bureaux #10073e ; offres #00002e (bande sombre au-dessus de la photo) ;
+     - heros clairs (missions, secteurs) #faf9fc, avec les variables du thème clair
+       (mixin theme-light de _header.scss) : il est sombre dans Webflow.
+     Contenu et filet du bas du header masqués aussi à la 1re page de la session
+     (.inskip-nav-intro) : main.js les fait entrer en animation. -->
+<style>html.inskip-intro [data-hero-title],html.inskip-intro main>:first-child h1,html.inskip-intro [data-hero-fade]{visibility:hidden}header[data-header]:not(.has-theme-switch){background-color:#0c063c}html:has(:is([data-home-top],[data-bureau-hero])) header[data-header]:not(.has-theme-switch){background-color:#10073e}html:has([data-offre-section="hero"]) header[data-header]:not(.has-theme-switch){background-color:#00002e}html:has(:is([data-mission-hero],[data-secteur-hero])) header[data-header]:not(.has-theme-switch){background-color:#faf9fc;border-color:var(--_primitives---navy-a10);color:var(--_primitives---navy-900);--_thème---bg-page:var(--_primitives---white);--_thème---text-primary:var(--_primitives---navy-900);--_thème---text-secondary:var(--_primitives---neutral-600);--_thème---text-tertiary:var(--_primitives---neutral-400);--_thème---text-accent:var(--_primitives---blue-500);--_thème---bg-subtle:var(--_primitives---neutral-50);--_thème---bg-muted:var(--_primitives---neutral-100);--_thème---border-subtle:var(--_primitives---navy-a10);--_thème---border-default:var(--_primitives---neutral-200);--_thème---border-strong:var(--_primitives---navy-a25);--_thème---icon-default:var(--_primitives---navy-900);--_thème---icon-muted:var(--_primitives---neutral-600)}html.inskip-intro.inskip-nav-intro header[data-header]>*{visibility:hidden}html.inskip-intro.inskip-nav-intro header[data-header]{border-bottom-color:transparent}</style>
 <script>
   document.documentElement.classList.add('inskip-intro');
+  // Entrée de la nav : 1re page de la session seulement (header-intro.js).
+  try {
+    if (!sessionStorage.getItem('inskip-nav-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('inskip-nav-intro');
+    }
+  } catch (e) {}
   setTimeout(function () { document.documentElement.classList.remove('inskip-intro'); }, 1200);
 </script>
 <script>

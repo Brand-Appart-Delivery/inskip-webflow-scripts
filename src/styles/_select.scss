@@ -1,0 +1,118 @@
+// src/styles/_select.scss — listes déroulantes des formulaires (components/select.js),
+// même rendu que le menu des filtres du blog (_states.scss) : boîte blanche
+// arrondie, bordure claire, ombre douce, options en cascade à l'ouverture.
+
+// Le select natif reste sous le bouton (validation, envoi) sans être vu.
+.select-native {
+  position: absolute !important;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// Bouton : prend les classes du select (même champ), texte aligné à gauche.
+.select-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+
+  &.is-placeholder {
+    color: var(--_thème---text-tertiary);
+  }
+}
+
+.select-button-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Chevron : retourné quand la liste est ouverte.
+.field-select-wrap .field-select-icon svg {
+  transition: transform 0.3s ease;
+}
+
+.is-select-open .field-select-icon svg {
+  transform: rotate(180deg);
+}
+
+.select-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: none;
+  max-height: 320px;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid var(--_thème---border-default, #dbdbe5);
+  border-radius: 12px;
+  background-color: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 46, 0.08);
+  transform-origin: top center;
+  outline: none;
+
+  &.is-above {
+    top: auto;
+    bottom: calc(100% + 8px);
+    transform-origin: bottom center;
+  }
+}
+
+.is-select-open .select-panel {
+  display: block;
+  animation: filter-panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.select-option {
+  position: relative;
+  padding: 10px 36px 10px 12px;
+  border-radius: 6px;
+  color: var(--_thème---text-primary, #00002e);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  .is-select-open & {
+    animation: filter-option-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(0.07s + var(--opt-i, 0) * 0.03s);
+  }
+
+  &.is-active {
+    background-color: color-mix(in srgb, var(--_thème---text-primary, #00002e) 5%, #fff);
+  }
+
+  // Option choisie : coche à droite.
+  &[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    width: 10px;
+    height: 6px;
+    margin-top: -5px;
+    border-left: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-select-open .select-panel,
+  .is-select-open .select-option {
+    animation: none;
+  }
+
+  .field-select-wrap .field-select-icon svg {
+    transition: none;
+  }
+}

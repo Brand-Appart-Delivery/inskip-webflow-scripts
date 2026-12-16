@@ -66,29 +66,70 @@ function setupToc(toc) {
     });
   }
 
-  // Lien actif selon la section visible
-  const links = [...toc.querySelectorAll(LINK_SELECTOR)];
+  // Lien actif selon la section lue : la dernière dont le haut a passé le tiers
+  // haut de l'écran ; tout en bas de page, la dernière section. Le bouton
+  // « Sommaire » (lien #liste) n'est pas une entrée du sommaire.
+  const links = [...(list || toc).querySelectorAll(LINK_SELECTOR)].filter(
+    (l) => !l.matches("[data-toc-toggle], [data-res-toc-toggle]"),
+  );
   const targets = links
     .map((link) => {
       const id = decodeURIComponent((link.getAttribute("href") || "").slice(1));
       return { link, target: id ? document.getElementById(id) : null };
     })
     .filter((e) => e.target);
-  if (!targets.length || typeof IntersectionObserver === "undefined") return;
+  if (!targets.length) return;
 
-  const setActive = (entry) => links.forEach((l) => l.classList.toggle("is-active", l === entry.link));
-  setActive(targets[0]);
+  const setActive = (entry) =>
+    links.forEach((l) => {
+      const on = l === entry.link;
+      l.classList.toggle("is-active", on);
+      if (on) l.setAttribute("aria-current", "true");
+      else l.removeAttribute("aria-current");
+    });
 
-  const visible = new Set();
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
-      const first = targets.find((t) => visible.has(t.target));
-      if (first) setActive(first);
-    },
-    { rootMargin: "-20% 0px -60% 0px" },
+  const update = () => {
+    const line = window.innerHeight * 0.33;
+    let current = targets[0];
+    targets.forEach((t) => {
+      if (t.target.getBoundingClientRect().top <= line) current = t;
+    });
+    const root = document.documentElement;
+    if (window.scrollY + window.innerHeight >= root.scrollHeight - 4) current = targets[targets.length - 1];
+    setActive(current);
+  };
+
+  // Clic sur un lien : actif tout de suite, sans passer par les sections
+  // traversées pendant le défilement ; le suivi reprend à l'arrêt du scroll.
+  let locked = false;
+  let idle = 0;
+  let ticking = false;
+  targets.forEach((entry) =>
+    entry.link.addEventListener("click", () => {
+      setActive(entry);
+      locked = true;
+      clearTimeout(idle);
+      idle = setTimeout(() => (locked = false), 1200);
+    }),
   );
-  targets.forEach((t) => observer.observe(t.target));
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (locked) {
+        clearTimeout(idle);
+        idle = setTimeout(() => (locked = false), 150);
+        return;
+      }
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        update();
+      });
+    },
+    { passive: true },
+  );
+  update();
 }
 
 export function initTocs(root = document) {

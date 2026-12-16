@@ -13,7 +13,12 @@ import { initJsAttrs } from "./utils/js-attrs.js";
 import { initLocaleAttrs } from "./utils/locale-attrs.js";
 import { initLocaleLinks } from "./utils/locale-links.js";
 import { initCore } from "./core/core.js";
+import { initResBody } from "./content/res-body.js";
+import { initDateFormat } from "./content/date-format.js";
 import { initReadingTime } from "./content/reading-time.js";
+import { initResAuthor } from "./content/res-author.js";
+import { initTitleAccent } from "./content/title-accent.js";
+import { initCaseStudy } from "./content/case-study.js";
 import { initTabOffers } from "./components/tab-offers.js";
 import { initTocs } from "./components/toc.js";
 import { initCollapses } from "./components/collapse.js";
@@ -25,16 +30,26 @@ import { initMore } from "./components/more.js";
 import { initSliders } from "./components/slider.js";
 import { initMarquees } from "./components/marquee.js";
 import { initOfficeLists } from "./components/office-list.js";
+import { initLogoTrim } from "./components/logo-trim.js";
 import { initMemberPanel } from "./components/member-panel.js";
+import { initBureauTeam } from "./components/bureau-team.js";
+import { initTeamSphere } from "./components/team-sphere.js";
 import { initShare } from "./components/share.js";
 import { initJobs } from "./components/jobs.js";
+import { initFormRecap } from "./components/form-recap.js";
+import { initSelects } from "./components/select.js";
+import { initSelectSources } from "./components/select-source.js";
 import { initTextReveal } from "./animations/text-reveal.js";
 import { initHeroIntro } from "./animations/hero-intro.js";
 import { initReveal } from "./animations/reveal.js";
+import { initMemberReveal } from "./animations/member-reveal.js";
+import { initLinkReveal } from "./animations/link-reveal.js";
 import { initParallax } from "./animations/parallax.js";
 import { initOfficeMaps } from "./animations/office-map.js";
+import { initLineDraw } from "./animations/line-draw.js";
 import { initMissionHub } from "./sections/mission-hub.js";
 import { initHeaderTheme } from "./components/header-theme.js";
+import { initHeaderIntro } from "./components/header-intro.js";
 import { initHeaderAway } from "./components/header-away.js";
 import { initSkipLink } from "./components/skip-link.js";
 import { initHeaderMenu } from "./components/header-menu.js";
@@ -50,6 +65,8 @@ initCookies();
 onReady(() => {
   // En tout premier : recrée les attributs data-* des composants (prop « Attribut JS »).
   initJsAttrs();
+  // Options de formulaire venues du CMS : avant la traduction EN et le menu personnalisé.
+  initSelectSources();
   // Version EN : attributs que Webflow ne sait pas traduire (aria-label, placeholder…).
   initLocaleAttrs();
   initLocaleLinks();
@@ -57,7 +74,12 @@ onReady(() => {
   initSkipLink();
 
   // Contenu CMS
+  initResBody();
+  initDateFormat();
   initReadingTime();
+  initResAuthor();
+  initTitleAccent();
+  initCaseStudy();
   initTabOffers();
   initTocs();
 
@@ -72,23 +94,32 @@ onReady(() => {
   initFilters();
   initMore();
   initSliders();
+  initTeamSphere();
   initMarquees();
   initOfficeLists();
+  initLogoTrim();
   initMemberPanel();
+  initBureauTeam();
   initShare();
   initJobs();
+  initSelects();
+  initFormRecap();
 
   // Sections animées (après les onglets : la scène déplace leur bloc)
   initMissionHub();
   initHeaderTheme();
+  initHeaderIntro();
   initHeaderAway();
 
   // Animations
   initHeroIntro();
   initTextReveal();
   initReveal();
+  initMemberReveal();
+  initLinkReveal();
   initParallax();
   initOfficeMaps();
+  initLineDraw();
 
   // Données structurées (lit le contenu final, FAQ comprises)
   initSchema();

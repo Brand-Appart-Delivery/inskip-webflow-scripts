@@ -29,15 +29,53 @@
   }
 }
 
-// Menu déroulant d'un filtre ouvert (src/components/filters.js)
+// Menu déroulant d'un filtre ouvert (src/components/filters.js) : il apparaît
+// en se dépliant depuis sa pastille (léger fondu, descente et mise à l'échelle),
+// les options suivent en léger décalé.
+@keyframes filter-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@keyframes filter-option-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 [data-filter-panel].is-open {
   display: block !important;
+  transform-origin: top left;
+  animation: filter-panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  [data-filter] {
+    animation: filter-option-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  // 8 premières options en cascade (au-delà : elles sont sous le pli du menu).
+  @for $i from 1 through 8 {
+    [role="listitem"]:nth-child(#{$i}) [data-filter],
+    > [data-filter]:nth-child(#{$i}) {
+      animation-delay: #{0.04 + $i * 0.03}s;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-filter-panel].is-open,
+  [data-filter-panel].is-open [data-filter] {
+    animation: none;
+  }
 }
 
 // Menu qui dépasserait de l'écran : calé sur le bord droit de sa pastille.
 [data-filter-panel].is-align-right {
   left: auto;
   right: 0;
+  transform-origin: top right;
 }
 
 // Menu long : défile dans sa hauteur max, fondu en bas tant qu'il reste des options.

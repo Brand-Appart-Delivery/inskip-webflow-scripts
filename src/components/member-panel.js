@@ -25,11 +25,16 @@ import { prefersReducedMotion } from "../utils/motion.js";
 const PARAM = "membre";
 const FOCUSABLE = "a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
+// Logo LinkedIn plein (Bootstrap Icons, MIT), tracé sur 16 × 16.
+const LINKEDIN_D =
+  "M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z";
+
 const ICONS = {
   close: '<path d="M3 3L13 13M13 3L3 13"/>',
   prev: '<path d="M15 8H1M6 13L1 8L6 3"/>',
   next: '<path d="M1 8H15M10 13L15 8L10 3"/>',
-  linkedin: '<path d="M1.5 1.5H14.5V14.5H1.5V1.5Z"/><path d="M5 7V11M5 5V5.1M8 11V7M8 8.5C8 7.5 9 7 10 7C11 7 11 8 11 8.5V11"/>',
+  // Logo plein (pas de trait), même tracé que l'icône LinkedIn du footer.
+  linkedin: `<path fill="currentColor" stroke="none" fill-rule="evenodd" transform="translate(1.5 1.5) scale(0.8125)" d="${LINKEDIN_D}"/>`,
 };
 const icon = (name) =>
   `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="round" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -116,6 +121,7 @@ function buildPanel() {
           <div class="member-panel-sections" aria-live="polite"></div>
         </div>
       </div>
+      <div class="member-panel-bar" aria-hidden="true"><span class="member-panel-thumb"></span></div>
       <div class="member-panel-foot">
         <button type="button" class="member-panel-nav" data-member-prev>${icon("prev")}<span></span></button>
         <a class="member-panel-linkedin" target="_blank" rel="noopener">${icon("linkedin")}</a>
@@ -149,6 +155,8 @@ export function initMemberPanel(root = document) {
     linkedin: panel.querySelector(".member-panel-linkedin"),
     prev: panel.querySelector("[data-member-prev]"),
     next: panel.querySelector("[data-member-next]"),
+    bar: panel.querySelector(".member-panel-bar"),
+    thumb: panel.querySelector(".member-panel-thumb"),
   };
 
   let current = null; // carte affichée
@@ -184,6 +192,59 @@ export function initMemberPanel(root = document) {
     cancelAnimationFrame(lenisFrame);
     panelLenis?.reset();
   }
+
+  // ---------- Barre de défilement du site (la barre native est masquée) ----------
+  // Fine barre sur le bord droit de la zone qui défile ; le curseur se fait glisser.
+  // ÉTAT : .is-scrollable sur la barre quand le contenu dépasse, .is-dragging pendant le glisser.
+  function updateBar() {
+    const { scrollTop, scrollHeight, clientHeight, offsetTop } = el.body;
+    const scrollable = scrollHeight > clientHeight + 1;
+    el.bar.classList.toggle("is-scrollable", scrollable);
+    el.bar.style.top = `${offsetTop}px`;
+    el.bar.style.height = `${clientHeight}px`;
+    if (!scrollable) return;
+    const size = Math.max(40, (clientHeight / scrollHeight) * clientHeight);
+    const top = (scrollTop / (scrollHeight - clientHeight)) * (clientHeight - size);
+    el.thumb.style.height = `${size}px`;
+    el.thumb.style.transform = `translateY(${top}px)`;
+  }
+
+  el.body.addEventListener("scroll", () => requestAnimationFrame(updateBar), { passive: true });
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(updateBar);
+    ro.observe(el.body);
+    ro.observe(el.body.querySelector(".member-panel-body"));
+  }
+
+  // Glisser le curseur (ou cliquer sur la piste) : la zone suit, sans élan.
+  el.bar.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const { scrollHeight, clientHeight } = el.body;
+    const size = el.thumb.offsetHeight;
+    const ratio = (scrollHeight - clientHeight) / Math.max(1, clientHeight - size);
+    const barTop = el.bar.getBoundingClientRect().top;
+    const scrollTo = (y) => {
+      el.body.scrollTop = y;
+      panelLenis?.scrollTo(y, { immediate: true, force: true });
+    };
+    // Clic sur la piste hors du curseur : le curseur vient se centrer sous le pointeur.
+    if (e.target !== el.thumb) scrollTo((e.clientY - barTop - size / 2) * ratio);
+    const startY = e.clientY;
+    const startScroll = el.body.scrollTop;
+    el.bar.setPointerCapture(e.pointerId);
+    el.bar.classList.add("is-dragging");
+    const move = (ev) => scrollTo(startScroll + (ev.clientY - startY) * ratio);
+    const up = () => {
+      el.bar.classList.remove("is-dragging");
+      el.bar.removeEventListener("pointermove", move);
+      el.bar.removeEventListener("pointerup", up);
+      el.bar.removeEventListener("pointercancel", up);
+    };
+    el.bar.addEventListener("pointermove", move);
+    el.bar.addEventListener("pointerup", up);
+    el.bar.addEventListener("pointercancel", up);
+  });
 
   // Cartes visibles (filtre par bureau appliqué), dans l'ordre de la grille.
   const visibleCards = () => cards().filter((c) => !c.closest(".is-filtered-out"));
@@ -245,6 +306,7 @@ export function initMemberPanel(root = document) {
     panel.classList.toggle("has-visual", Boolean(data.visual));
     renderSections(data);
     scrollPanelTop();
+    requestAnimationFrame(updateBar);
     if (data.linkedin) {
       el.linkedin.href = data.linkedin;
       el.linkedin.setAttribute("aria-label", t("member.linkedin", { name: base.name }));

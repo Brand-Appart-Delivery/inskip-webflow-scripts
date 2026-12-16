@@ -1,0 +1,93 @@
+// Carte « demande envoyée » du formulaire de contact (components/form-recap.js) :
+// coche verte, titre, sous-titre et tableau des valeurs saisies.
+
+[data-form-recap] .w-form-done[data-recap-done] {
+  // Défilement vers la carte : laisse la place du header fixe.
+  scroll-margin-top: 120px;
+  padding: 0;
+  background: none;
+  text-align: left;
+  outline: none;
+}
+
+.form-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 56px 64px 64px;
+  border-radius: var(--_espacements---radius-lg, 12px);
+  background: var(--_primitives---neutral-50, #f7f7fa);
+  color: var(--_thème---text-primary, #00002e);
+
+  @media (max-width: 767px) {
+    gap: 32px;
+    padding: 40px 20px;
+  }
+}
+
+.form-recap-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.form-recap-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--_primitives---green-500, #dfe95c);
+  color: var(--_primitives---navy-900, #00002e);
+}
+
+.form-recap-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.form-recap-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--_thème---text-secondary, #4b4b63);
+}
+
+.form-recap-list {
+  margin: 0;
+  border-bottom: 1px solid var(--_thème---border-subtle, #e6e6ee);
+}
+
+.form-recap-row {
+  display: grid;
+  grid-template-columns: 136px 1fr;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--_thème---border-subtle, #e6e6ee);
+
+  dt {
+    font-size: 11px;
+    line-height: 20px;
+    color: var(--_thème---text-tertiary, #9a9ab0);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 479px) {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

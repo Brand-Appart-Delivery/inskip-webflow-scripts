@@ -1,0 +1,29 @@
+// _team-sphere.scss — sphère 3D des portraits (components/team-sphere.js).
+//
+// [data-team-sphere] : la liste CMS source (photos) est masquée, la scène remplit
+// le bloc. Fond bleu nuit des portraits, halo derrière la sphère (carte newsletter :
+// sphère en bas à gauche, voir data-team-sphere-x / -y).
+
+[data-team-sphere] {
+  position: relative;
+  background-color: rgb(8, 7, 46);
+  background-image:
+    radial-gradient(70% 90% at 28% 80%, rgba(70, 76, 210, 0.42), rgba(40, 36, 140, 0.14) 60%, transparent 100%),
+    linear-gradient(160deg, rgb(16, 12, 72), rgb(4, 4, 32));
+
+  > :not(.team-sphere-stage) {
+    display: none;
+  }
+}
+
+.team-sphere-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; // décorative : aucune interaction
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}

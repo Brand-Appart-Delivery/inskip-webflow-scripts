@@ -13,7 +13,8 @@
 //     [data-slider-bar]              barre de progression ; son 1er enfant est le remplissage
 //                                    (sans enfant : l'élément lui-même est le remplissage)
 // La zone qui défile reçoit .is-slider (styles dans _slider.scss). Si tout tient
-// à l'écran, le conteneur reçoit .is-static et les boutons sont masqués.
+// à l'écran, le conteneur reçoit .is-static : boutons, compteur, barre et
+// éléments [data-slider-static-hide] (ex. pied « Toute l'équipe ») sont masqués.
 //
 // OPTION :
 //   data-slider-wave   (sur [data-slider]) slider des secteurs du prototype : pas de
@@ -69,9 +70,21 @@ function setupSlider(slider) {
     return scroller.clientWidth * 0.8;
   }
 
+  // Tout tient à l'écran ? Mesuré sur la mise en page des cartes (offsetLeft /
+  // offsetWidth ignorent les transforms : un portrait zoomé pendant son entrée
+  // ne doit pas faire croire à un débordement, ce que scrollWidth ferait).
+  function fits() {
+    const list = cards();
+    if (!list.length) return true;
+    const cs = getComputedStyle(scroller);
+    const room = scroller.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const last = list[list.length - 1];
+    return last.offsetLeft + last.offsetWidth - list[0].offsetLeft <= room + 2;
+  }
+
   function update() {
     const max = scroller.scrollWidth - scroller.clientWidth;
-    const isStatic = max <= 2;
+    const isStatic = max <= 2 || fits();
     slider.classList.toggle("is-static", isStatic);
     const progress = isStatic ? 1 : Math.min(1, Math.max(0, scroller.scrollLeft / max));
     const total = cards().length;
@@ -137,7 +150,12 @@ function setupSlider(slider) {
     update();
   };
   // border-box : avec data-slider-bleed, seul le padding varie avec la fenêtre.
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(onResize).observe(scroller, { box: "border-box" });
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(onResize);
+    ro.observe(scroller, { box: "border-box" });
+    // Cartes ajoutées / filtrées : la rangée change de largeur.
+    if (track !== scroller) ro.observe(track);
+  }
   onResize();
 }
 

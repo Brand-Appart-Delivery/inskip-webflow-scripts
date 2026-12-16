@@ -9,6 +9,9 @@
 // OPTIONS :
 //   data-marquee-reverse           sens inverse (sur le conteneur ou la rangée)
 //   data-marquee-speed="40"        vitesse en px/s
+//   data-marquee-rows="2"          répartit les éléments (fiches CMS .w-dyn-item ou enfants
+//                                  de la rangée) en N rangées, une sur deux en sens inverse.
+//                                  Chaque rangée défile seule (ex. avatars de l'équipe).
 //   data-marquee-fade              bords fondus : les logos s'effacent vers les bords
 //                                  (masque CSS, prend la couleur du fond quel qu'il soit).
 //                                  Valeur facultative : largeur en px (défaut 188, 50 en mobile).
@@ -74,6 +77,14 @@ function setupMarquee(wrap) {
     }).observe(wrap);
   }
 
+  // Logos recadrés après coup (logo-trim.js) : la largeur d'une copie change,
+  // la boucle est recalculée une fois les logos prêts.
+  let trimTimer = null;
+  wrap.addEventListener("inskip:logo-trim", () => {
+    clearTimeout(trimTimer);
+    trimTimer = setTimeout(build, 150);
+  });
+
   let timer = null;
   let lastWidth = wrap.clientWidth;
   window.addEventListener("resize", () => {
@@ -86,6 +97,39 @@ function setupMarquee(wrap) {
   });
 }
 
+// data-marquee-rows : une rangée par ligne, chacune devient une bande à part entière
+// (.marquee-row, réglages du conteneur recopiés). Renvoie les bandes à animer.
+function splitRows(wrap) {
+  const count = parseInt(wrap.getAttribute("data-marquee-rows"), 10);
+  const track = wrap.querySelector("[data-marquee-track]");
+  if (!(count > 1) || !track) return [wrap];
+
+  const cmsItems = [...track.querySelectorAll(".w-dyn-item")];
+  const items = cmsItems.length ? cmsItems : [...track.children];
+  if (!items.length) return [wrap];
+
+  const rows = [];
+  for (let r = 0; r < count; r++) {
+    const rowItems = items.filter((_, i) => i % count === r);
+    if (!rowItems.length) break;
+    const row = document.createElement("div");
+    row.className = "marquee-row";
+    ["data-marquee-speed", "data-marquee-fade"].forEach((name) => {
+      if (wrap.hasAttribute(name)) row.setAttribute(name, wrap.getAttribute(name));
+    });
+    if (r % 2 === 1) row.setAttribute("data-marquee-reverse", "");
+    const rowTrack = document.createElement("div");
+    rowTrack.className = "marquee-row-track";
+    rowTrack.setAttribute("data-marquee-track", "");
+    rowTrack.append(...rowItems);
+    row.append(rowTrack);
+    rows.push(row);
+  }
+  track.replaceWith(...rows);
+  wrap.classList.add("is-marquee-rows");
+  return rows;
+}
+
 export function initMarquees(root = document) {
-  root.querySelectorAll("[data-marquee]").forEach(setupMarquee);
+  root.querySelectorAll("[data-marquee]").forEach((wrap) => splitRows(wrap).forEach(setupMarquee));
 }

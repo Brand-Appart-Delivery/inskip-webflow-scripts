@@ -1,0 +1,23 @@
+// _cms-empty.scss — listes CMS vides.
+//
+// Webflow affiche un état vide (« No items found. », « Aucune offre liée. »…)
+// quand une liste n'a aucune fiche. On le masque partout ; pour le garder
+// (ex. onglet du blog), poser data-empty-show sur l'élément « Empty State ».
+//
+// Un bloc qui n'a de sens qu'avec des fiches (titre + liste) disparaît en entier
+// quand sa liste est vide : poser data-hide-if-empty sur le bloc dans Webflow.
+// Les blocs déjà en place sont listés ici par leurs attributs existants.
+
+.w-dyn-empty:not([data-empty-show]) {
+  display: none;
+}
+
+:is(
+    [data-hide-if-empty],
+    [data-res-offres],
+    [data-res-secteurs],
+    [data-offre-section="outils"],
+    [data-offre-section="etudes-de-cas"]
+  ):has(.w-dyn-empty):not(:has(.w-dyn-item)) {
+  display: none;
+}

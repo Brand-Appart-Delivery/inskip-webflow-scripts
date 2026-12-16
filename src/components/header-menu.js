@@ -10,6 +10,12 @@
 //   Menu mobile (< 992 px) :
 //     [data-menu-toggle]                           burger (aria-controls="mobile-menu")
 //     [data-mobile-menu]#mobile-menu               panneau plein écran (.is-open sur la racine seulement)
+//       [data-accordion] > [data-accordion-item]   rubriques (Secteurs, Missions) : chacune ouvre
+//         [data-accordion-trigger]                 une sous-page plein écran ([data-menu-sub], créée
+//         [data-accordion-panel]                   par le JS autour de son panel) avec une barre
+//                                                  retour [data-menu-back] ; flèche → au lieu du « + »
+//       [data-menu-foot]                           (option) pied CTA + langues, collé en bas de l'écran ;
+//                                                  à défaut, le bloc qui contient [data-lang-switch]
 //   Recherche :
 //     [data-mega-trigger="search"] + [data-mega-panel="search"]   méga-menu de recherche
 //                                                  (filtrage dans site-search.js)
@@ -20,20 +26,39 @@
 // ÉTATS : .is-open sur le panneau ouvert (et ses descendants), sur le burger et le
 // menu mobile ; .is-active sur le déclencheur ouvert, l'onglet et le détail actifs ;
 // .is-mega-open sur le header ; .is-menu-open sur <html> (blocage du scroll).
+// Menu mobile : .is-closing pendant son animation de sortie, .is-animated sur le
+// burger après le 1er clic (bascule animée burger / croix), --menu-i sur chaque
+// ligne (entrée en cascade). Animations dans _header.scss.
+// Sous-pages : .is-open sur le calque [data-menu-sub] ouvert ; le menu principal
+// (header compris) est alors inert. Échap ou « retour » ramènent au menu.
 // Comme le prototype : ouverture et fermeture au clic (pas au survol) ; un clic
 // sur le voile ou hors du header, ou Échap, referme le menu.
 // Clavier : Entrée / Espace ouvrent, Échap ferme et rend le focus au déclencheur,
 // Flèche bas entre dans le panneau.
 
-import { setState, asButton } from "../utils/state.js";
+import { setState, asButton, ensureId } from "../utils/state.js";
 import { getLocale, t } from "../utils/i18n.js";
 import { getLenis } from "../core/core.js";
 import { prefersReducedMotion } from "../utils/motion.js";
 
 const DESKTOP = window.matchMedia("(min-width: 992px)");
 const SEARCH_PARAM = "recherche";
+// Durée de la sortie du menu mobile (animation menu-out de _header.scss).
+const MENU_CLOSE_MS = 320;
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])";
+
+// Sous-pages du menu mobile : tracés des flèches (même style que les link-arrow)
+// et glissement « push » (aller) / « pull » (retour), façon app native.
+const ARROW_RIGHT = "M1 8H15M10 13L15 8L10 3";
+const ARROW_LEFT = "M15 8H1M6 3L1 8L6 13";
+const PUSH_MS = 480;
+const PULL_MS = 400;
+// Durée du repli d'un méga-menu (= animation mega-out de _header.scss).
+const MEGA_CLOSE_MS = 380;
+// Fondu entre deux détails d'un méga-menu (= animations mega-swap / mega-fade).
+const SWAP_MS = 320;
+const PUSH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 // ---------- Méga-menus ----------
 
@@ -68,10 +93,23 @@ function setupMegaMenus(header) {
     if (lenis) locked ? lenis.stop() : lenis.start();
   };
 
-  const close = ({ focusTrigger = false } = {}) => {
+  // Fermeture animée : le panneau reste affiché (.is-closing) le temps de se replier.
+  const closingTimers = new Map();
+  const stopClosing = (panel) => {
+    clearTimeout(closingTimers.get(panel));
+    closingTimers.delete(panel);
+    panel.classList.remove("is-closing");
+  };
+
+  const close = ({ focusTrigger = false, instant = false } = {}) => {
     if (!current) return;
     const { trigger, panel } = current;
     setState(panel, "is-open", false);
+    if (!instant && !prefersReducedMotion()) {
+      panel.classList.add("is-closing");
+      clearTimeout(closingTimers.get(panel));
+      closingTimers.set(panel, setTimeout(() => stopClosing(panel), MEGA_CLOSE_MS));
+    }
     setState(trigger, "is-active", false);
     trigger.setAttribute("aria-expanded", "false");
     header.classList.remove("is-mega-open");
@@ -83,7 +121,9 @@ function setupMegaMenus(header) {
   const open = (entry) => {
     if (current === entry) return;
     const switching = !!current;
-    close();
+    // Passage d'un menu à l'autre : l'ancien disparaît tout de suite.
+    close({ instant: true });
+    entries.forEach((e) => stopClosing(e.panel));
     setState(entry.panel, "is-open", true);
     setState(entry.trigger, "is-active", true);
     entry.trigger.setAttribute("aria-expanded", "true");
@@ -95,6 +135,16 @@ function setupMegaMenus(header) {
     current = entry;
     entry.panel.dispatchEvent(new CustomEvent("inskip:mega-open"));
   };
+
+  // Images des panneaux chargées dès que la page est prête (sinon « lazy » ne les
+  // charge qu'à l'ouverture : visuel vide puis qui apparaît en passant d'un menu à l'autre).
+  const preload = () =>
+    entries.forEach(({ panel }) =>
+      panel.querySelectorAll('img[loading="lazy"]').forEach((img) => (img.loading = "eager")),
+    );
+  const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1500));
+  if (document.readyState === "complete") idle(preload);
+  else window.addEventListener("load", () => idle(preload), { once: true });
 
   entries.forEach((entry) => {
     const { trigger, panel } = entry;
@@ -115,7 +165,10 @@ function setupMegaMenus(header) {
     if (e.key === "Escape" && current) close({ focusTrigger: true });
   });
   document.addEventListener("click", (e) => {
-    if (current && !header.contains(e.target)) close();
+    if (!current) return;
+    // Hors du header, ou dans la marge du panneau autour de sa carte blanche
+    // (le panneau lui-même fait partie du header).
+    if (!header.contains(e.target) || e.target === current.panel) close();
   });
   header.addEventListener("focusout", (e) => {
     if (current && e.relatedTarget && !header.contains(e.relatedTarget)) close();
@@ -127,6 +180,8 @@ function setupMegaMenus(header) {
     }),
   );
   DESKTOP.addEventListener("change", () => close());
+  // Arrivée sur le footer (header-away.js) : la nav se cache, le méga-menu part avec.
+  header.addEventListener("inskip:header-away", () => close());
   return { close };
 }
 
@@ -141,21 +196,206 @@ function setupTabs(panel) {
     return details.find((d) => d.getAttribute("data-mega-detail") === key) || details[i] || null;
   };
 
-  const activate = (tab) => {
-    const i = tabs.indexOf(tab);
-    const detail = detailFor(tab, i);
+  // Changement de détail animé seulement au survol / focus d'une ligne (.is-swap) ;
+  // l'ancien détail reste affiché dessous le temps du fondu (.is-leaving, son visuel
+  // sert de fond au nouveau). Rien à l'ouverture du panneau : pas de flash.
+  let shown = null;
+  let swapTimer = null;
+
+  // Visuel d'un détail (dernier bloc, s'il y a plusieurs blocs) et sa « signature » :
+  // deux détails qui montrent la même carte (même image, mêmes textes) ne la refont
+  // pas apparaître (.is-same-visual) : elle reste fixe, seul le texte change.
+  const visualOf = (d) => (d && d.children.length > 1 ? d.lastElementChild : null);
+  const signature = (v) => (v ? `${v.querySelector("img")?.getAttribute("src") || ""}|${v.textContent.trim()}` : "");
+  const activate = (tab, animate = true) => {
+    const detail = detailFor(tab, tabs.indexOf(tab));
     tabs.forEach((t) => setState(t, "is-active", t === tab));
-    details.forEach((d) => setState(d, "is-active", d === detail));
+    if (detail === shown) return;
+    const previous = shown;
+    details.forEach((d) => {
+      setState(d, "is-active", d === detail);
+      d.classList.remove("is-swap", "is-leaving", "is-same-visual");
+    });
+    shown = detail;
+    if (!animate || !previous || !detail || prefersReducedMotion()) return;
+    void detail.offsetWidth; // relance l'animation si le détail vient d'être quitté
+    const same = signature(visualOf(detail)) !== "" && signature(visualOf(detail)) === signature(visualOf(previous));
+    detail.classList.toggle("is-same-visual", same);
+    detail.classList.add("is-swap");
+    previous.classList.add("is-leaving");
+    clearTimeout(swapTimer);
+    swapTimer = setTimeout(() => {
+      detail.classList.remove("is-swap", "is-same-visual");
+      previous.classList.remove("is-leaving");
+    }, SWAP_MS);
   };
 
   tabs.forEach((tab) => {
     tab.addEventListener("mouseenter", () => activate(tab));
     tab.addEventListener("focus", () => activate(tab));
   });
-  activate(tabs.find((t) => t.classList.contains("is-active")) || tabs[0]);
+  activate(tabs.find((t) => t.classList.contains("is-active")) || tabs[0], false);
 }
 
 // ---------- Menu mobile ----------
+
+// Rubriques du menu mobile en « sous-pages » plein écran : un clic sur Secteurs
+// fait glisser depuis la droite un calque (barre retour + liste des secteurs) qui
+// recouvre tout, header compris ; le menu principal, burger inclus, recule vers
+// la gauche. Fermer le menu depuis une sous-page passe donc par « retour ».
+function setupSubPages(header, menu) {
+  const acc = menu.querySelector("[data-accordion]");
+  if (!acc) return null;
+  // Plus un accordéon : accordion.js (initialisé après ce module) l'ignore.
+  acc.removeAttribute("data-accordion");
+
+  // Ce qui recule sous le calque : logo, actions (burger) et menu.
+  const mainParts = [...new Set([...header.children, menu])].filter(
+    (el) => !el.matches("[data-mega-panel]") && el.tagName !== "SCRIPT",
+  );
+  let current = null;
+  let busy = false;
+  let mainAnims = [];
+
+  const setArrow = (icon, d) => icon?.querySelector("path")?.setAttribute("d", d);
+
+  const entries = [...acc.querySelectorAll("[data-accordion-item]")]
+    .map((item) => {
+      const trigger = item.querySelector("[data-accordion-trigger]");
+      const panel = item.querySelector("[data-accordion-panel]");
+      if (!trigger || !panel) return null;
+      setArrow(trigger.lastElementChild, ARROW_RIGHT);
+      trigger.setAttribute("aria-expanded", "false");
+
+      // Calque de la sous-page : barre (hauteur du header) avec le retour, puis la liste.
+      const layer = document.createElement("div");
+      layer.className = "menu-sub";
+      layer.setAttribute("data-menu-sub", "");
+      layer.setAttribute("data-lenis-prevent", "");
+      trigger.setAttribute("aria-controls", ensureId(layer, "menu-sub"));
+
+      const bar = document.createElement("div");
+      bar.className = "menu-sub-bar";
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "menu-sub-back";
+      back.setAttribute("data-menu-back", "");
+      back.setAttribute("aria-label", t("menu.back"));
+      const icon = trigger.lastElementChild.cloneNode(true);
+      setArrow(icon, ARROW_LEFT);
+      const label = document.createElement("span");
+      label.textContent = t("menu.backShort");
+      back.append(icon, label);
+      bar.append(back);
+
+      // Titre de la sous-page : le nom de la rubrique, au niveau du menu principal,
+      // au-dessus de sa liste (plus petite) : la hiérarchie se lit d'un coup d'œil.
+      const title = document.createElement("p");
+      title.className = "menu-sub-title";
+      title.textContent = (trigger.firstElementChild?.textContent || trigger.textContent).trim();
+      layer.setAttribute("role", "region");
+      layer.setAttribute("aria-labelledby", ensureId(title, "menu-sub-title"));
+
+      const body = document.createElement("div");
+      body.className = "menu-sub-body";
+      body.append(title, panel);
+      setState(panel, "is-open", true);
+      layer.append(bar, body);
+      header.append(layer);
+
+      return { trigger, layer, back };
+    })
+    .filter(Boolean);
+  if (!entries.length) return null;
+
+  const setMainInert = (on) => mainParts.forEach((el) => (el.inert = on));
+  const stopMain = () => {
+    mainAnims.forEach((a) => a.cancel());
+    mainAnims = [];
+  };
+
+  // Retour immédiat à l'état de départ (fermeture du menu, passage en desktop).
+  const reset = () => {
+    stopMain();
+    entries.forEach((e) => {
+      e.layer.getAnimations().forEach((a) => a.cancel());
+      e.layer.classList.remove("is-open");
+      e.trigger.setAttribute("aria-expanded", "false");
+    });
+    setMainInert(false);
+    current = null;
+    busy = false;
+  };
+
+  const open = (entry) => {
+    if (busy || current) return;
+    current = entry;
+    header.style.setProperty("--menu-bar-h", `${header.offsetHeight}px`);
+    entry.layer.scrollTop = 0;
+    entry.layer.classList.add("is-open");
+    entry.trigger.setAttribute("aria-expanded", "true");
+    setMainInert(true);
+    entry.back.focus({ preventScroll: true });
+    if (prefersReducedMotion()) return;
+    busy = true;
+    const opts = { duration: PUSH_MS, easing: PUSH_EASE };
+    mainAnims = mainParts.map((el) =>
+      el.animate([{ transform: "none" }, { transform: "translateX(-30%)" }], {
+        ...opts,
+        fill: "forwards",
+      }),
+    );
+    entry.layer
+      .animate([{ transform: "translateX(100%)" }, { transform: "none" }], opts)
+      .finished.catch(() => {})
+      .then(() => (busy = false));
+  };
+
+  const back = () => {
+    if (busy || !current) return;
+    const entry = current;
+    const done = () => {
+      reset();
+      entry.trigger.focus({ preventScroll: true });
+    };
+    if (prefersReducedMotion()) return done();
+    busy = true;
+    const opts = { duration: PULL_MS, easing: PUSH_EASE, fill: "forwards" };
+    stopMain();
+    mainAnims = mainParts.map((el) =>
+      el.animate([{ transform: "translateX(-30%)" }, { transform: "none" }], opts),
+    );
+    entry.layer
+      .animate([{ transform: "none" }, { transform: "translateX(100%)" }], opts)
+      .finished.catch(() => {})
+      .then(done);
+  };
+
+  entries.forEach((entry) => {
+    asButton(entry.trigger, () => open(entry));
+    entry.back.addEventListener("click", back);
+  });
+
+  return {
+    layers: entries.map((e) => e.layer),
+    isOpen: () => !!current,
+    // Éléments focusables de la sous-page ouverte (Tab reste dedans).
+    focusables: () => (current ? [...current.layer.querySelectorAll(FOCUSABLE)] : []),
+    back,
+    // Fermeture du menu depuis une sous-page (lien suivi) : le calque remonte avec le menu.
+    closing: () => {
+      if (!current || prefersReducedMotion()) return;
+      current.layer.animate(
+        [
+          { clipPath: "inset(0 0 0 0)", opacity: 1 },
+          { clipPath: "inset(0 0 100% 0)", opacity: 0.6 },
+        ],
+        { duration: MENU_CLOSE_MS, easing: "cubic-bezier(0.6, 0, 0.8, 0.2)", fill: "forwards" },
+      );
+    },
+    reset,
+  };
+}
 
 function setupMobileMenu(header, mega) {
   const toggle = header.querySelector("[data-menu-toggle]");
@@ -163,45 +403,98 @@ function setupMobileMenu(header, mega) {
   if (!toggle || !menu) return;
   if (!menu.id) menu.id = "mobile-menu";
   toggle.setAttribute("aria-controls", menu.id);
+  // Scroll natif dans le menu : Lenis, arrêté pendant qu'il est ouvert,
+  // bloquerait sinon la molette et le tactile.
+  menu.setAttribute("data-lenis-prevent", "");
+  // Rang de chaque ligne du menu (rubrique, lien, bouton, langues) pour
+  // l'entrée en cascade : menu > nav > groupe > ligne.
+  menu.querySelectorAll(":scope > * > * > *").forEach((el, i) => el.style.setProperty("--menu-i", i));
+  // Pied du menu (CTA + langues), collé en bas de l'écran : [data-menu-foot] dans
+  // Webflow, sinon le bloc qui contient le sélecteur de langue.
+  const nav = menu.firstElementChild;
+  if (nav && !nav.querySelector(":scope > [data-menu-foot]")) {
+    [...nav.children].find((g) => g.querySelector("[data-lang-switch]"))?.setAttribute("data-menu-foot", "");
+  }
+
+  const sub = setupSubPages(header, menu);
 
   let isOpen = false;
-  const setOpen = (open, { focusToggle = false } = {}) => {
+  let closeTimer = null;
+
+  // Fin de la fermeture : le menu disparaît, la page redéfile. Le header garde
+  // son thème « menu ouvert » (blanc) jusque-là, sinon il virerait au sombre
+  // pendant que le panneau remonte.
+  const finishClose = () => {
+    closeTimer = null;
+    menu.classList.remove("is-closing");
+    // Réouverture sur le menu principal.
+    sub?.reset();
+    document.documentElement.classList.remove("is-menu-open");
+    getLenis()?.start();
+  };
+
+  const setOpen = (open, { focusToggle = false, instant = false } = {}) => {
     isOpen = open;
+    // Fermeture en cours interrompue (réouverture, ou fermeture immédiate).
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+      menu.classList.remove("is-closing");
+    }
     // Racine seulement : les accordéons du menu gardent leur propre état.
     menu.classList.toggle("is-open", open);
     // Burger et ses icônes (ouvrir / fermer) : combos .is-open.
     setState(toggle, "is-open", open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", t(open ? "menu.close" : "menu.open"));
-    document.documentElement.classList.toggle("is-menu-open", open);
-    const lenis = getLenis();
-    if (lenis) open ? lenis.stop() : lenis.start();
+
     if (open) {
+      document.documentElement.classList.add("is-menu-open");
+      getLenis()?.stop();
       mega?.close();
       menu.querySelector(FOCUSABLE)?.focus();
-    } else if (focusToggle) {
-      toggle.focus();
+      return;
     }
+    if (focusToggle) toggle.focus();
+    if (instant || prefersReducedMotion() || !document.documentElement.classList.contains("is-menu-open")) {
+      finishClose();
+      return;
+    }
+    // Le panneau reste affiché le temps de son animation de sortie (_header.scss).
+    // Minuteur plutôt qu'animationend : la page ne reste jamais bloquée.
+    menu.classList.add("is-closing");
+    sub?.closing();
+    closeTimer = setTimeout(finishClose, MENU_CLOSE_MS);
   };
 
-  setOpen(false);
-  asButton(toggle, () => setOpen(!isOpen));
+  setOpen(false, { instant: true });
+  asButton(toggle, () => {
+    // Icônes burger / croix animées seulement après un clic (pas au chargement).
+    toggle.classList.add("is-animated");
+    setOpen(!isOpen);
+  });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isOpen) setOpen(false, { focusToggle: true });
+    if (e.key !== "Escape" || !isOpen) return;
+    // Dans une sous-page, Échap revient d'abord au menu principal.
+    if (sub?.isOpen()) sub.back();
+    else setOpen(false, { focusToggle: true });
   });
-  // Lien suivi : on ferme (utile pour les ancres de la même page).
-  menu.addEventListener("click", (e) => {
-    if (e.target.closest("a[href]") && !e.target.closest("[data-accordion-trigger]")) setOpen(false);
-  });
+  // Lien suivi (menu ou sous-page) : on ferme (utile pour les ancres de la même page).
+  [menu, ...(sub?.layers || [])].forEach((el) =>
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("a[href]") && !e.target.closest("[data-accordion-trigger]")) setOpen(false);
+    }),
+  );
   // Passage en desktop : le menu mobile n'a plus lieu d'être.
   DESKTOP.addEventListener("change", (e) => {
-    if (e.matches && isOpen) setOpen(false);
+    if (e.matches && (isOpen || closeTimer)) setOpen(false, { instant: true });
   });
-  // Tab reste dans le menu ouvert (burger + contenu du menu).
+  // Tab reste dans le menu ouvert (burger + contenu du menu), ou dans la sous-page.
   document.addEventListener("keydown", (e) => {
     if (!isOpen || e.key !== "Tab") return;
-    const items = [toggle, ...menu.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+    const pool = sub?.isOpen() ? sub.focusables() : [toggle, ...menu.querySelectorAll(FOCUSABLE)];
+    const items = pool.filter((el) => el.offsetParent !== null);
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];

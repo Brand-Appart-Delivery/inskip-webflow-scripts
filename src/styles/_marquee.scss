@@ -32,3 +32,54 @@
     --marquee-fade-w: var(--marquee-fade, 50px);
   }
 }
+
+// Plusieurs rangées (data-marquee-rows) : les rangées se partagent la hauteur du
+// conteneur, chaque vignette garde la proportion d'un portrait (ex. avatars de l'équipe
+// dans la bannière newsletter). Fond bleu nuit des portraits : pas de jour entre eux.
+.is-marquee-rows {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--_primitives---navy-900, #000017);
+
+  .marquee-row {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .marquee-row-track {
+    display: flex;
+    height: 100%;
+  }
+
+  .w-dyn-item {
+    flex: none;
+    height: 100%;
+    aspect-ratio: 137 / 198;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 25%;
+    }
+  }
+}
+
+// Bande des chiffres (accueil) : légendes courtes (CMS), 1 à 2 lignes à côté du grand
+// chiffre ; la colonne épouse son texte (pas de vide avant la pastille), 2 lignes au plus.
+// (La bande sur l'image d'une étude de cas garde ses réglages : _case-study.scss.)
+[data-marquee] .stat-label:not([data-cas-figures] .stat-label) {
+  width: max-content;
+  max-width: 14rem;
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: balance;
+
+  @media (max-width: 767px) {
+    max-width: 10.5rem;
+    font-size: 12px;
+    line-height: 17px;
+  }
+}

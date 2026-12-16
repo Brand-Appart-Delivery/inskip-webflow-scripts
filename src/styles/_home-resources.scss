@@ -1,0 +1,25 @@
+// src/styles/_home-resources.scss — section « Nos analyses » de l'accueil ([data-home-resources]).
+//
+// Mobile : le lien « Toutes nos publications » remonte sous le sous-titre (il est en
+// bas, à côté de la progression, dans Webflow). Le bloc de progression s'efface
+// (display: contents) pour que le lien devienne un élément de la colonne de la
+// section, replacé juste après l'en-tête avec order.
+
+@media (max-width: 767px) {
+  // Colonne de la section : en-tête, défilant, progression.
+  [data-home-resources] > * > :first-child {
+    order: -2;
+  }
+
+  // Bloc de progression (celui qui contient le compteur 01 / 06).
+  [data-home-resources] :has(> * > [data-slider-count]) {
+    display: contents;
+
+    > a[href] {
+      order: -1;
+      align-self: flex-start;
+      // L'écart de la colonne (48 px) ramené à 24 px sous le sous-titre.
+      margin-top: calc(var(--_espacements---space-24) - var(--_espacements---space-48));
+    }
+  }
+}

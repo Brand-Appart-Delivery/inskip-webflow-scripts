@@ -6,6 +6,24 @@
   outline-offset: 3px;
 }
 
+// Champs de formulaire (et bouton des listes déroulantes, components/select.js) :
+// pas de contour (il doublait la bordure du champ). Au focus, la bordure fonce
+// doucement et le fond se teinte d'un gris bleuté très clair ; au survol, la
+// bordure fonce à peine. La recherche du header a son propre style (_header.scss).
+:is(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="hidden"]), textarea, select, .select-button):not([data-search-input]) {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+
+  &:focus,
+  &:focus-visible,
+  .is-select-open > & {
+    outline: none;
+    border-color: color-mix(in srgb, var(--_thème---text-primary, #00002e) 40%, #fff);
+    background-color: color-mix(in srgb, var(--_thème---text-primary, #00002e) 3%, #fff);
+  }
+}
+
 // Cibles focusées par le script (ancres, lien d'évitement) : pas de contour.
 [tabindex="-1"]:focus {
   outline: none;
@@ -43,7 +61,8 @@
 }
 
 // Menu mobile ouvert : la page derrière ne défile plus.
-html.is-menu-open,
-html.is-menu-open body {
+// Sur <html> seulement : sur <body>, il devient la zone de défilement et le
+// header (sticky) se colle en haut du body, hors de l'écran si on a défilé.
+html.is-menu-open {
   overflow: hidden;
 }

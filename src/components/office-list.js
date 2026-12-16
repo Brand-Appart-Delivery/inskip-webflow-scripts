@@ -21,10 +21,19 @@
 // .is-static sur une carte sans liste (repères non cliquables).
 // Avec une liste, la première ligne est mise en avant ; survol, focus clavier ou
 // clic sur un repère déplacent l'état, comme dans le prototype.
+// Mobile (< 992 px) : chaque ligne avec photo se replie en « ville + flèche » ; le
+// reste (photo, adresse, coordonnées) est regroupé par le JS dans [data-office-more]
+// et se déplie quand la ligne passe au-dessus de 60 % de l'écran, au scroll
+// (la précédente se replie). En desktop ce bloc est transparent (display: contents).
 
 import { setState, topLevelItems } from "../utils/state.js";
 import { prefersReducedMotion } from "../utils/motion.js";
 import { getLocale } from "../utils/i18n.js";
+import { onScrollFrame } from "../utils/scroll-loop.js";
+
+const MOBILE = window.matchMedia("(max-width: 991px)");
+// Ligne de l'écran (en fraction de hauteur) que le haut d'une ligne doit passer.
+const SCROLL_LINE = 0.6;
 
 const normalize = (str) =>
   (str || "")
@@ -49,6 +58,21 @@ function linkRow(row) {
   const href = row.getAttribute("href");
   if (row.tagName !== "A" || !slug || (href && href !== "#")) return;
   row.setAttribute("href", `${getLocale().prefix}/bureaux/${encodeURIComponent(slug)}`);
+}
+
+// Regroupe ce qui suit la ville (photo, adresse, coordonnées) dans un bloc
+// dépliable ; la ville (1er enfant) et la flèche (dernier) restent en tête.
+function wrapDetails(row) {
+  const img = row.querySelector("img");
+  const middle = [...row.children].slice(1, -1);
+  if (!img || !middle.length || row.querySelector("[data-office-more]")) return;
+  if (img.parentElement !== row) img.parentElement.setAttribute("data-office-photo-box", "");
+  const more = document.createElement("div");
+  more.setAttribute("data-office-more", "");
+  const inner = document.createElement("div");
+  inner.append(...middle);
+  more.append(inner);
+  row.insertBefore(more, row.lastElementChild);
 }
 
 // Repères qui apparaissent quand la carte entre à l'écran.
@@ -109,7 +133,10 @@ export function initOfficeLists(root = document) {
     if (!rows.length) return;
 
     let syncMap = null;
+    let current = null;
     const setCurrent = (row) => {
+      if (row === current) return;
+      current = row;
       rows.forEach((r) => setState(r, "is-current", r === row));
       if (syncMap) syncMap(row);
     };
@@ -122,13 +149,28 @@ export function initOfficeLists(root = document) {
     }
 
     rows.forEach((row) => {
+      // Attribut posé aussi sur les lignes trouvées seules : les styles mobiles le ciblent.
+      row.setAttribute("data-office-row", "");
       linkRow(row);
       // Photo de la ligne : apparition animée au survol (styles/_offices.scss).
       row.querySelector("img")?.setAttribute("data-office-photo", "");
-      row.addEventListener("pointerenter", () => setCurrent(row));
+      wrapDetails(row);
+      // Survol : souris seulement (au toucher, c'est le scroll qui décide en mobile).
+      row.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && setCurrent(row));
       row.addEventListener("focusin", () => setCurrent(row));
     });
     setCurrent(rows[0]);
+
+    // Mobile : la ligne courante suit le scroll (la dernière passée au-dessus de la ligne).
+    onScrollFrame(() => {
+      if (!MOBILE.matches) return;
+      const line = window.innerHeight * SCROLL_LINE;
+      let next = rows[0];
+      rows.forEach((row) => {
+        if (row.getBoundingClientRect().top < line) next = row;
+      });
+      setCurrent(next);
+    });
   });
 
   root.querySelectorAll("[data-office-map]").forEach((map) => {

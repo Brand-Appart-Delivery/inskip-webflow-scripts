@@ -74,8 +74,12 @@ function mainEntity(type, name, url) {
   const base = { name, url, description, image };
 
   if (type === "article" || type === "case") {
-    const authorName = text(document.querySelector("[data-res-author]"));
-    const authorLink = document.querySelector("[data-res-author-linkedin]")?.href;
+    // Nom seul (la carte contient aussi le poste et « LinkedIn »).
+    const authorName = text(
+      document.querySelector("[data-res-author] :is(a, h3, h4, h5, h6):not([data-res-author-linkedin])"),
+    );
+    const linkedin = document.querySelector("[data-res-author-linkedin]");
+    const authorLink = linkedin && linkedin.getAttribute("href") !== "#" ? linkedin.href : undefined;
     return {
       "@type": type === "article" ? "BlogPosting" : "Article",
       headline: name,

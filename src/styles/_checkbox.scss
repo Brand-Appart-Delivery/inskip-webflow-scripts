@@ -1,0 +1,97 @@
+// src/styles/_checkbox.scss — cases à cocher des formulaires Webflow (consentement…).
+// Classes natives de Webflow (.w-checkbox, .w-checkbox-input) : aucun attribut à poser.
+// Case dessinée en CSS : fond vert à la sélection, la coche se trace de gauche à droite.
+
+$ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+// Coche (SVG en masque : sa couleur vient de background-color).
+$check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-7'/%3E%3C/svg%3E");
+
+// Libellé : Webflow réserve 20 px à gauche pour une case flottante et ajoute des
+// pseudo-éléments vides qui comptent dans l'écart flex. On remet tout à plat.
+.w-checkbox {
+  padding-left: 0;
+
+  &::before,
+  &::after {
+    display: none;
+  }
+}
+
+.w-checkbox-input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  float: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--_thème---border-default);
+  border-radius: var(--_espacements---radius-sm, 4px);
+  background-color: var(--_thème---bg-page);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s $ease-out;
+
+  // La coche, masquée (découpée à gauche) tant que la case n'est pas cochée.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    background-color: var(--_thème---text-on-accent);
+    -webkit-mask: $check center / 100% no-repeat;
+    mask: $check center / 100% no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.15s ease;
+  }
+
+  &:hover {
+    border-color: var(--_thème---text-primary);
+  }
+
+  &:active {
+    transform: scale(0.9);
+  }
+
+  &:checked {
+    border-color: var(--_thème---action-primary);
+    background-color: var(--_thème---action-primary);
+    animation: checkbox-pop 0.35s $ease-out;
+
+    // La coche se trace de gauche à droite, juste après le remplissage.
+    &::after {
+      clip-path: inset(0 0 0 0);
+      transition: clip-path 0.3s $ease-out 0.08s;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--_thème---text-primary);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes checkbox-pop {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w-checkbox-input[type="checkbox"] {
+    &,
+    &::after,
+    &:checked::after {
+      transition: none;
+    }
+
+    &:checked,
+    &:active {
+      animation: none;
+      transform: none;
+    }
+  }
+}

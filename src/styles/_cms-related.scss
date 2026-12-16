@@ -1,0 +1,23 @@
+// _cms-related.scss — listes « autres fiches » des pages modèles.
+//
+// Webflow ne sait pas exclure la fiche courante d'une Collection List posée sur
+// son propre template. Mais il ajoute la classe w--current au lien qui pointe
+// vers la page affichée : on masque donc la carte qui le contient, en CSS
+// (rien ne clignote au chargement).
+//
+// STRUCTURE (attributs sur la Collection List, dans Webflow) :
+//   [data-cms-exclude-current]   masque l'item dont le lien est la page courante
+//   [data-cms-max="3"]           nombre de cartes à garder (2 à 6)
+//
+// Régler la limite Webflow de la liste à « max + 1 » : si la fiche courante
+// est dans la liste, elle est masquée ; sinon c'est la carte en trop qui l'est.
+
+[data-cms-exclude-current] .w-dyn-item:has(a.w--current) {
+  display: none;
+}
+
+@for $max from 2 through 6 {
+  [data-cms-max="#{$max}"] .w-dyn-items:not(:has(a.w--current)) > .w-dyn-item:nth-child(n + #{$max + 1}) {
+    display: none;
+  }
+}

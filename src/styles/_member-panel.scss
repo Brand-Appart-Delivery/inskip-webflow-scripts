@@ -101,6 +101,46 @@ html.is-member-open {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  // Barre native masquée : remplacée par .member-panel-bar.
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// Barre de défilement du site : piste invisible, curseur fin qui s'élargit au survol.
+.member-panel-bar {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  width: 14px;
+  display: none;
+  cursor: default;
+  touch-action: none;
+
+  &.is-scrollable {
+    display: block;
+  }
+}
+
+.member-panel-thumb {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  width: 4px;
+  border-radius: 4px;
+  // Visible sur le visuel sombre comme sur le fond blanc.
+  background: rgba(110, 108, 150, 0.55);
+  transition:
+    width 0.2s ease,
+    background-color 0.2s ease;
+
+  .member-panel-bar:hover &,
+  .member-panel-bar.is-dragging & {
+    width: 6px;
+    background: rgba(110, 108, 150, 0.85);
+  }
 }
 
 // En-tête : portrait, dégradés de lisibilité, rôle et nom en bas à droite.
