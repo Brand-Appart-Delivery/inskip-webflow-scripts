@@ -19,6 +19,9 @@
 //   [data-bureau-adresse], [data-bureau-tel], [data-bureau-email]   bureau
 //   [data-accordion-item] > [data-accordion-trigger] + [data-accordion-panel]   FAQ
 // L'organisation est déclarée sur l'accueil avec l'@id ORG_ID : on y renvoie.
+//
+// Si le template a déjà son JSON-LD dans le HTML (Page settings, voir
+// webflow/json-ld-templates.md), le module n'ajoute plus que la FAQ : pas de doublon.
 
 import { getLocale, t } from "../utils/i18n.js";
 
@@ -157,7 +160,12 @@ export function initSchema() {
   const tpl = parts.length === 2 ? TEMPLATES[parts[0]] : null;
   const name = text(document.querySelector("h1"));
 
-  if (tpl && name) {
+  // JSON-LD déjà écrit dans le HTML par Webflow (autre que le nôtre) ?
+  const hasStatic = [...document.querySelectorAll("script[type='application/ld+json']")].some(
+    (s) => s.id !== "inskip-schema",
+  );
+
+  if (tpl && name && !hasStatic) {
     const url = pageUrl();
     const entity = mainEntity(tpl.type, name, url);
     if (entity) graph.push(entity);

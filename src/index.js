@@ -60,13 +60,16 @@ import { initSiteSearch } from "./components/site-search.js";
 import { initLangSwitch } from "./components/lang-switch.js";
 import { initSchema } from "./schema/page-schema.js";
 import { initCookies } from "./components/cookies.js";
+import { initTouchHover } from "./utils/touch-hover.js";
 
 // Bandeau cookies le plus tôt possible : mode consentement Google « refusé »
 // avant tout traceur, puis tarteaucitron (components/cookies.js).
 initCookies();
 
 onReady(() => {
-  // En tout premier : recrée les attributs data-* des composants (prop « Attribut JS »).
+  // Écrans tactiles : aucun effet de survol (états :hover retirés des feuilles de style).
+  initTouchHover();
+  // Puis : recrée les attributs data-* des composants (prop « Attribut JS »).
   initJsAttrs();
   // Chevrons 3D de fond : tôt, pour que celui du hero arrive au plus vite.
   initChevron3d();
