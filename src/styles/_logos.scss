@@ -17,3 +17,47 @@
   padding-left: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
   padding-right: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
 }
+
+// Rangée de logos recadrés : l'écart vient seulement de la marge des cases (ci-dessus),
+// pas d'écart de colonne en plus (ex. .hero-ref-list, 8px en mobile).
+[data-marquee] [data-marquee-track]:has(> * > img[data-logo-trim]) {
+  column-gap: 0;
+}
+
+// Bande de logos dans une rangée flex (références des heros offre / mission) : elle prend
+// toute la largeur de la colonne au lieu de s'étirer à la longueur de ses logos.
+// Hauteur de la rangée (36px, celle des logos recadrés) fixée dans Webflow sur
+// .hero-ref-item / .hero-ref-logo, sans retour à la ligne : le hero garde sa hauteur au
+// chargement (sinon sa photo de fond se recadre en un flash).
+[data-hero-refs] [data-marquee] {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+// Logos qui changent tout seuls (components/logo-cycle.js) : la réserve est masquée
+// avant le script ; le nouveau logo se pose au centre de sa case, sur l'ancien.
+[data-logo-cycle]:not(.is-logo-cycle) > :nth-child(n + 5) {
+  display: none;
+}
+
+.logo-cycle-incoming {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  margin: 0;
+}
+
+// Logos de la grille qui change (bento « Nos clients ») : plus grands que dans les
+// bandes de logos (même case Webflow, partagée) : marge réduite, logo jusqu'à 48 px.
+[data-logo-cycle] > * {
+  padding: 8px 6px;
+}
+
+[data-logo-cycle] img {
+  width: 100%;
+  height: 48px;
+  max-height: none;
+  object-fit: contain;
+}

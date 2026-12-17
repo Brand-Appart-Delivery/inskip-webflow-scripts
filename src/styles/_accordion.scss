@@ -1,0 +1,29 @@
+// FAQ dépliables animées ([data-accordion-animate], voir components/accordion.js) :
+// le + du bouton tourne en × à l'ouverture, et le bouton prend le survol d'un bouton
+// icône (fond border-default) au survol de toute la ligne.
+
+[data-accordion-animate] [data-accordion-trigger] {
+  .icon-btn {
+    transition: background-color 0.2s ease;
+  }
+
+  .icon-btn svg {
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  &:hover .icon-btn,
+  &:focus-visible .icon-btn {
+    background-color: var(--_thème---border-default);
+  }
+}
+
+[data-accordion-animate] [data-accordion-item].is-open > [data-accordion-trigger] .icon-btn svg {
+  transform: rotate(45deg);
+}
+
+// Mouvement réduit : le × apparaît sans rotation animée.
+@media (prefers-reduced-motion: reduce) {
+  [data-accordion-animate] [data-accordion-trigger] .icon-btn svg {
+    transition: none;
+  }
+}

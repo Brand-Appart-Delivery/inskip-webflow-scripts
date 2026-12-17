@@ -11,8 +11,30 @@
     radial-gradient(70% 90% at 28% 80%, rgba(70, 76, 210, 0.42), rgba(40, 36, 140, 0.14) 60%, transparent 100%),
     linear-gradient(160deg, rgb(16, 12, 72), rgb(4, 4, 32));
 
-  > :not(.team-sphere-stage) {
+  > :not(.team-sphere-stage, .team-marquee) {
     display: none;
+  }
+}
+
+// Variante 2 : deux bandes de portraits (marquee.js, data-marquee-rows="2"), qui se
+// partagent la hauteur du bloc ; vignettes au format portrait, bord à bord.
+.team-marquee {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.team-marquee-item {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 137 / 198;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
   }
 }
 

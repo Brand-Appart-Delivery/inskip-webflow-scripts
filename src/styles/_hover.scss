@@ -1,32 +1,31 @@
 // src/styles/_hover.scss — effets de survol repris du prototype (CSS seul, pas de JS).
-// Sélecteurs de balises du footer (nav, ul, li, a) et classe .btn-split du design
-// system : aucun attribut à poser. Si la classe est renommée dans Webflow, l'effet
+// Sélecteurs de balises du footer (nav, ul, li, a) et classes .btn-split du design
+// system (vert, -night et .secteurs-btn-ink sombres) : aucun attribut à poser. Si la classe est renommée dans Webflow, l'effet
 // disparaît simplement.
 
 $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-// Bouton à flèche : la flèche sort à droite et revient par la gauche.
-// 250 % de sa largeur : assez pour quitter entièrement sa case (une flèche de
-// 16 px centrée dans 40 px doit parcourir 28 px), sinon elle reste coupée au bord.
-// steps(1, end) au 45 % : le passage d'un côté à l'autre est instantané (sinon la
-// flèche traverse le centre en quelques ms et s'affiche une fois sur deux).
+// Bouton à flèche : la flèche sort à droite pendant qu'une copie arrive par la gauche,
+// d'un seul mouvement continu (jamais de case vide).
+// La copie est une ombre portée nette de la flèche (drop-shadow sans flou, couleur du
+// texte), décalée de --arrow-shift vers la gauche : quand la flèche a glissé de
+// --arrow-shift, la copie est pile à sa place, puis l'animation repart de zéro sans saut.
+// --arrow-shift : entre « sortir de la case » (demi-case + demi-flèche, 28 px pour une
+// flèche de 16 px dans 40 px) et le double ; au-delà, un vide réapparaît.
 @keyframes arrow-slide {
-  0% {
+  from {
     transform: none;
+    filter: drop-shadow(calc(var(--arrow-shift, 30px) * -1) 0 0 currentColor);
   }
-  45% {
-    transform: translateX(250%);
-    animation-timing-function: steps(1, end);
-  }
-  46% {
-    transform: translateX(-250%);
-  }
-  100% {
-    transform: none;
+  to {
+    transform: translateX(var(--arrow-shift, 30px));
+    filter: drop-shadow(calc(var(--arrow-shift, 30px) * -1) 0 0 currentColor);
   }
 }
 
-.btn-split {
+.btn-split,
+.btn-split-night,
+.secteurs-btn-ink {
   > :last-child {
     overflow: hidden;
   }
@@ -46,8 +45,8 @@ footer nav {
 
   a {
     transition:
-      color 0.3s ease,
-      opacity 0.3s ease;
+      color 0.2s ease,
+      opacity 0.2s ease;
 
     &:focus-visible {
       opacity: 1;
@@ -59,7 +58,7 @@ footer nav {
 // Bureaux du footer (liens vers leur page) : le nom passe au vert, sans déplacement.
 [data-footer-office] {
   > :first-child {
-    transition: color 0.35s ease;
+    transition: color 0.2s ease;
   }
 
   &:hover > :first-child,
@@ -81,7 +80,35 @@ footer nav {
 [data-clients-case]:focus-within > img,
 :hover > [data-hover-zoom],
 :focus-within > [data-hover-zoom] {
-  transform: scale(1.04);
+  // Facteur proportionné à la taille de l'image (animations/hover-scale.js).
+  transform: scale(var(--hover-scale, 1.04));
+}
+
+// Lien à flèche (classe .link-arrow du design system) : en plus du filet qui fonce
+// (Webflow), la flèche fait l'aller-retour, comme sur les boutons à flèche.
+.link-arrow {
+  .icon {
+    overflow: hidden;
+  }
+
+  &:hover .icon svg,
+  &:focus-visible .icon svg {
+    animation: arrow-slide 0.55s cubic-bezier(0.6, 0, 0.3, 1);
+  }
+}
+
+// Liens e-mail et téléphone en texte (page Contact, bureaux) : le texte passe en
+// couleur principale et se souligne au survol (sinon rien ne bouge).
+a:is([href^="mailto:"], [href^="tel:"]):not(.link-arrow, .btn, .btn-split) {
+  transition: color 0.2s ease;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--_thème---text-primary);
+    text-decoration-line: underline;
+  }
 }
 
 // Carte « Projet phare » des méga-menus (classe .mega-visual du design system) :
@@ -122,10 +149,34 @@ footer nav {
   }
 }
 
+// Toute carte-lien qui contient un bouton flèche (.icon-btn du design system : lignes
+// d'index, bureaux, listes, cartes d'offre, secteurs de l'accueil, méga-menu…) : survoler
+// la carte, et pas seulement le bouton, le passe en vert (action-primary) et fait
+// l'aller-retour de la flèche. Même réaction partout. Hors déclencheurs d'accordéon (icône +).
+a:has(.icon-btn):not([data-accordion-trigger]) {
+  .icon-btn {
+    overflow: hidden;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  &:is(:hover, :focus-visible) .icon-btn {
+    border-color: transparent;
+    background-color: var(--_thème---action-primary);
+    color: var(--_thème---text-on-accent);
+
+    svg {
+      animation: arrow-slide 0.55s cubic-bezier(0.6, 0, 0.3, 1);
+    }
+  }
+}
+
 // Variante data-hover-zoom="clip" : image arrondie sans bloc qui la masque (cartes du
 // blog). L'image se découpe elle-même pendant qu'elle grossit : ses bords et ses
 // coins restent en place, seule la photo zoome. Rayon : --zoom-radius (12px par défaut).
-// Découpe = (1 - 1 / 1.04) / 2 ≈ 1.923 % de chaque côté.
+// Découpe = (1 - 1 / facteur) / 2 de chaque côté (facteur : --hover-scale).
 [data-hover-zoom="clip"] {
   clip-path: inset(0 round var(--zoom-radius, var(--_espacements---radius-lg, 12px)));
   transition:
@@ -135,7 +186,10 @@ footer nav {
 
 :hover > [data-hover-zoom="clip"],
 :focus-within > [data-hover-zoom="clip"] {
-  clip-path: inset(1.923% round calc(var(--zoom-radius, var(--_espacements---radius-lg, 12px)) / 1.04));
+  clip-path: inset(
+    calc((1 - 1 / var(--hover-scale, 1.04)) * 50%)
+      round calc(var(--zoom-radius, var(--_espacements---radius-lg, 12px)) / var(--hover-scale, 1.04))
+  );
 }
 
 // Lignes d'index (404 « Par où commencer ») : le titre glisse un peu, la description
@@ -147,15 +201,7 @@ footer nav {
   }
 
   .index-row-desc {
-    transition: color 0.3s ease;
-  }
-
-  .icon-btn {
-    overflow: hidden;
-    transition:
-      background-color 0.3s ease,
-      border-color 0.3s ease,
-      color 0.3s ease;
+    transition: color 0.2s ease;
   }
 
   &:hover,
@@ -167,28 +213,19 @@ footer nav {
     .index-row-desc {
       color: var(--_thème---text-primary);
     }
-
-    .icon-btn {
-      border-color: transparent;
-      background-color: var(--_thème---action-primary);
-      color: var(--_thème---text-on-accent);
-    }
-
-    .icon-btn svg {
-      animation: arrow-slide 0.55s cubic-bezier(0.6, 0, 0.3, 1);
-    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  a:has(.icon-btn):not([data-accordion-trigger]):is(:hover, :focus-visible) .icon-btn svg,
+  .link-arrow:hover .icon svg,
+  .link-arrow:focus-visible .icon svg {
+    animation: none;
+  }
+
   .index-row:hover .index-row-name,
   .index-row:focus-visible .index-row-name {
     transform: none;
-  }
-
-  .index-row:hover .icon-btn svg,
-  .index-row:focus-visible .icon-btn svg {
-    animation: none;
   }
 
   :hover > [data-hover-zoom="clip"],
@@ -204,6 +241,8 @@ footer nav {
   }
 
   .btn-split:hover > :last-child svg,
+  .btn-split-night:hover > :last-child svg,
+  .secteurs-btn-ink:hover > :last-child svg,
   [data-mega-panel] .mega-visual:hover .link-arrow .icon svg,
   [data-mega-panel] .mega-visual:focus-within .link-arrow .icon svg {
     animation: none;

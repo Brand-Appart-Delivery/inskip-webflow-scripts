@@ -8,6 +8,10 @@
 // Les slugs sont les mêmes dans les deux langues : la version EN d'une page
 // est son adresse précédée de /en. Le module remplit les href (posés en « # »
 // dans Webflow) et marque la langue courante (aria-current + .is-current).
+//
+// Tant que la version EN n'est pas publiée (Webflow n'ajoute alors aucune balise
+// <link rel="alternate" hreflang="en">), le sélecteur est masqué : le lien EN mènerait
+// à une 404. Il réapparaît seul dès la publication de la langue.
 
 import { getLang } from "../utils/i18n.js";
 
@@ -33,6 +37,12 @@ export function initLangSwitch(root = document) {
   if (!switches.length) return;
 
   const lang = getLang();
+  const enPublished = document.querySelector('link[rel="alternate"][hreflang^="en"]');
+  if (lang === "fr" && !enPublished) {
+    switches.forEach((sw) => (sw.hidden = true));
+    return;
+  }
+
   const path = basePath();
   const query = window.location.search;
 

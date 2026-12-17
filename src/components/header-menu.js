@@ -7,6 +7,16 @@
 //     [data-mega-panel="missions"]#mega-missions   panneau
 //       [data-mega-tab="slug"]                     ligne de la colonne de gauche (lien vers la fiche)
 //       [data-mega-detail="slug"]                  détail affiché au survol / focus de la ligne
+//                                                  (vide → apparié à l'onglet qui mène à la même page)
+//       lien à côté de la liste des onglets        « Tous nos secteurs » : placé juste sous la
+//                                                  liste par le JS (data-mega-all)
+//     [data-mega-logos]                            liste CMS cachée (Études de cas) dans le Header :
+//       a[href] > img                              lien de la fiche + logo du client. Le visuel
+//                                                  d'un détail qui mène à cette fiche affiche ce
+//                                                  logo à la place de son étiquette « Projet phare »
+//                                                  (1er bloc du contenu du visuel) : [data-mega-logo]
+//                                                  Liste vide ou non reliée : logos lus sur /clients
+//     Un panneau posé dans le slot « Méga-menu » du Header remplace celui du composant.
 //   Menu mobile (< 992 px) :
 //     [data-menu-toggle]                           burger (aria-controls="mobile-menu")
 //     [data-mobile-menu]#mobile-menu               panneau plein écran (.is-open sur la racine seulement)
@@ -40,6 +50,8 @@ import { setState, asButton, ensureId } from "../utils/state.js";
 import { getLocale, t } from "../utils/i18n.js";
 import { getLenis } from "../core/core.js";
 import { prefersReducedMotion } from "../utils/motion.js";
+import { fetchPage, readCache, writeCache } from "../utils/fetch-page.js";
+import { initLogoTrim } from "./logo-trim.js";
 
 const DESKTOP = window.matchMedia("(min-width: 992px)");
 const SEARCH_PARAM = "recherche";
@@ -57,7 +69,7 @@ const PULL_MS = 400;
 // Durée du repli d'un méga-menu (= animation mega-out de _header.scss).
 const MEGA_CLOSE_MS = 380;
 // Fondu entre deux détails d'un méga-menu (= animations mega-swap / mega-fade).
-const SWAP_MS = 320;
+const SWAP_MS = 520; // durée du glissement du visuel (0.5s dans _header.scss)
 const PUSH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 // ---------- Méga-menus ----------
@@ -67,7 +79,11 @@ function setupMegaMenus(header) {
   const entries = triggers
     .map((trigger) => {
       const key = trigger.getAttribute("data-mega-trigger");
-      const panel = header.querySelector(`[data-mega-panel="${CSS.escape(key)}"]`);
+      // Panneau en double (ancien dans le composant + nouveau dans le slot « Méga-menu ») :
+      // le dernier gagne, les autres sont retirés (pas d'id en double).
+      const all = [...header.querySelectorAll(`[data-mega-panel="${CSS.escape(key)}"]`)];
+      const panel = all.pop();
+      all.forEach((old) => old.remove());
       // Lien accessible bouton → panneau (le composant Webflow ne le porte pas).
       if (panel?.id && !trigger.hasAttribute("aria-controls")) {
         trigger.setAttribute("aria-controls", panel.id);
@@ -137,19 +153,27 @@ function setupMegaMenus(header) {
   };
 
   // Images des panneaux chargées dès que la page est prête (sinon « lazy » ne les
-  // charge qu'à l'ouverture : visuel vide puis qui apparaît en passant d'un menu à l'autre).
+  // charge qu'à l'ouverture : visuel vide puis qui apparaît en passant d'un menu à l'autre),
+  // et décodées : une image cachée n'est sinon décodée qu'à son premier affichage, une
+  // image trop tard (on voyait le voile dégradé de la carte seul, plus sombre).
   const preload = () =>
     entries.forEach(({ panel }) =>
-      panel.querySelectorAll('img[loading="lazy"]').forEach((img) => (img.loading = "eager")),
+      panel.querySelectorAll("img").forEach((img) => {
+        if (img.loading === "lazy") img.loading = "eager";
+        img.decode?.().catch(() => {});
+      }),
     );
   const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1500));
   if (document.readyState === "complete") idle(preload);
   else window.addEventListener("load", () => idle(preload), { once: true });
 
+  placeClientLogos(header);
+
   entries.forEach((entry) => {
     const { trigger, panel } = entry;
     trigger.setAttribute("aria-expanded", "false");
     asButton(trigger, () => (current === entry ? close() : open(entry)));
+    markAllLink(panel);
     setupTabs(panel);
 
     trigger.addEventListener("keydown", (e) => {
@@ -185,6 +209,86 @@ function setupMegaMenus(header) {
   return { close };
 }
 
+// Lien « Tous nos secteurs » / « Toutes nos missions » (posé dans Webflow sous la
+// liste des onglets) : placé juste sous la dernière ligne, avec l'allure d'une ligne
+// de la liste. ÉTAT : data-mega-all (styles : _header.scss).
+function markAllLink(panel) {
+  const list = panel.querySelector("[data-mega-tab]")?.closest(".w-dyn-list");
+  const all = list && [...list.parentElement.children].find((el) => el.matches("a[href]"));
+  if (!all) return;
+  all.setAttribute("data-mega-all", "");
+  list.after(all);
+}
+
+// Logo du client à la place de l'étiquette « Projet phare » des visuels (comme les
+// cartes d'études de cas). Le logo vient de la liste cachée [data-mega-logos] : Webflow
+// ne lie pas Secteur → Projet phare → Client → Logo depuis le méga-menu.
+// Liste vide ou non reliée (liens « # », images vides) : logos lus sur les cartes de
+// /clients ([data-clients-case] : lien de la fiche + img[data-logo-trim]), une fois par visite.
+// Sans logo pour la fiche : l'étiquette reste.
+const LOGOS_PAGE = "/clients";
+const LOGOS_CACHE = "inskip-mega-logos";
+
+function logosFromList(header) {
+  const logos = new Map();
+  header.querySelectorAll("[data-mega-logos] a[href]").forEach((a) => {
+    const img = a.querySelector("img");
+    const src = img?.getAttribute("src");
+    const href = a.getAttribute("href");
+    if (src && href && href !== "#" && !src.includes("placeholder")) logos.set(href, { src, alt: img.alt || "" });
+  });
+  return logos;
+}
+
+async function logosFromClientsPage() {
+  const cached = readCache(LOGOS_CACHE);
+  if (Array.isArray(cached) && cached.length) return new Map(cached);
+  const doc = await fetchPage(LOGOS_PAGE);
+  const logos = new Map();
+  doc?.querySelectorAll("[data-clients-case]").forEach((card) => {
+    const href = card.querySelector('a[href]:not([href="#"])')?.getAttribute("href");
+    const img = card.querySelector("img[data-logo-trim]");
+    const src = img?.getAttribute("src");
+    if (href && src) logos.set(href, { src, alt: img.alt || "" });
+  });
+  if (logos.size) writeCache(LOGOS_CACHE, [...logos]);
+  return logos;
+}
+
+function applyClientLogos(header, logos) {
+  const boxes = [];
+  header.querySelectorAll("[data-mega-detail]").forEach((detail) => {
+    const visual = detail.children.length > 1 ? detail.lastElementChild : null;
+    const logo = visual && logos.get(visual.getAttribute("href"));
+    const body = visual?.lastElementChild;
+    if (!logo || !body || body.children.length < 2 || body.querySelector("[data-mega-logo]")) return;
+    const box = document.createElement("div");
+    box.setAttribute("data-mega-logo", "");
+    const img = document.createElement("img");
+    img.src = logo.src;
+    img.alt = logo.alt;
+    img.setAttribute("data-logo-trim", ""); // recadré par logo-trim.js
+    box.append(img);
+    body.firstElementChild.replaceWith(box);
+    boxes.push(box);
+  });
+  return boxes;
+}
+
+function placeClientLogos(header) {
+  const logos = logosFromList(header);
+  // Liste reliée dans Webflow : logos posés tout de suite (logo-trim.js passe ensuite).
+  if (logos.size) {
+    applyClientLogos(header, logos);
+    return;
+  }
+  // Sinon : lecture de /clients, puis recadrage des logos ajoutés après coup.
+  if (!header.querySelector("[data-mega-detail]")) return;
+  logosFromClientsPage().then((found) => {
+    applyClientLogos(header, found).forEach((box) => initLogoTrim(box));
+  });
+}
+
 // Colonne de gauche -> détail de droite, au survol et au focus.
 function setupTabs(panel) {
   const tabs = [...panel.querySelectorAll("[data-mega-tab]")];
@@ -197,10 +301,13 @@ function setupTabs(panel) {
   };
 
   // Changement de détail animé seulement au survol / focus d'une ligne (.is-swap) ;
-  // l'ancien détail reste affiché dessous le temps du fondu (.is-leaving, son visuel
-  // sert de fond au nouveau). Rien à l'ouverture du panneau : pas de flash.
+  // l'ancien détail reste affiché dessous le temps du glissement (.is-leaving, son
+  // visuel sort pendant que le nouveau entre). .is-back sur le panneau quand la ligne
+  // est plus haut que la précédente : le glissement part dans l'autre sens.
+  // Rien à l'ouverture du panneau : pas de flash.
   let shown = null;
   let swapTimer = null;
+  let swapToken = 0;
 
   // Visuel d'un détail (dernier bloc, s'il y a plusieurs blocs) et sa « signature » :
   // deux détails qui montrent la même carte (même image, mêmes textes) ne la refont
@@ -216,17 +323,33 @@ function setupTabs(panel) {
       setState(d, "is-active", d === detail);
       d.classList.remove("is-swap", "is-leaving", "is-same-visual");
     });
+    // Sens du glissement : selon le rang des lignes dans la liste.
+    const rank = (d) => tabs.findIndex((t, i) => detailFor(t, i) === d);
+    panel.classList.toggle("is-back", !!previous && rank(detail) < rank(previous));
     shown = detail;
     if (!animate || !previous || !detail || prefersReducedMotion()) return;
     void detail.offsetWidth; // relance l'animation si le détail vient d'être quitté
+    // Distance du glissement = largeur du cadre du visuel, pour tout son contenu.
+    const frame = visualOf(detail) || visualOf(previous);
+    if (frame) panel.style.setProperty("--mega-frame", `${frame.offsetWidth}px`);
     const same = signature(visualOf(detail)) !== "" && signature(visualOf(detail)) === signature(visualOf(previous));
     detail.classList.toggle("is-same-visual", same);
+    previous.classList.toggle("is-same-visual", same);
     detail.classList.add("is-swap");
     previous.classList.add("is-leaving");
+    void previous.offsetWidth; // relance la sortie si ce détail venait d'entrer
     clearTimeout(swapTimer);
+    // Fin du changement quand l'animation est finie ET l'image du nouveau visuel prête :
+    // jusque-là l'ancien visuel reste affiché dessous (même carte : le nouveau reste caché).
+    const img = visualOf(detail)?.querySelector("img");
+    const ready = img?.decode ? img.decode().catch(() => {}) : Promise.resolve();
+    const token = (swapToken += 1);
     swapTimer = setTimeout(() => {
-      detail.classList.remove("is-swap", "is-same-visual");
-      previous.classList.remove("is-leaving");
+      ready.then(() => {
+        if (token !== swapToken) return; // un autre changement a eu lieu entre-temps
+        detail.classList.remove("is-swap", "is-same-visual");
+        previous.classList.remove("is-leaving", "is-same-visual");
+      });
     }, SWAP_MS);
   };
 

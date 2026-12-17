@@ -5,8 +5,9 @@
 //
 // STRUCTURE (attributs à poser dans Webflow) :
 //   [data-slider]                    conteneur
-//     [data-slider-viewport]         zone qui défile (facultatif) ; avec data-slider-bleed,
-//                                    elle déborde jusqu'aux bords de l'écran (_slider.scss)
+//     [data-slider-viewport]         zone qui défile (facultatif). Elle déborde toujours
+//                                    jusqu'aux bords de l'écran (mesuré en JS) : l'ancien
+//                                    attribut data-slider-bleed n'est plus nécessaire.
 //     [data-slider-track]            rangée de cartes (facultatif : sinon la liste CMS)
 //     [data-slider-prev] / [data-slider-next]   boutons
 //     [data-slider-count]            compteur « 01 / 06 » (facultatif)
@@ -15,6 +16,7 @@
 // La zone qui défile reçoit .is-slider (styles dans _slider.scss). Si tout tient
 // à l'écran, le conteneur reçoit .is-static : boutons, compteur, barre et
 // éléments [data-slider-static-hide] (ex. pied « Toute l'équipe ») sont masqués.
+// Sur mobile (≤ 767 px), les boutons sont toujours masqués : on glisse au doigt.
 //
 // OPTION :
 //   data-slider-wave   (sur [data-slider]) slider des secteurs du prototype : pas de
@@ -25,6 +27,9 @@
 //                      au doigt ; numéros « 1 » affichés « 01 ».
 //                      ÉTAT : .is-track sur [data-slider] ; .is-current sur la carte
 //                      courante et ses enfants.
+//   data-slider-avoid  (sur un texte du slider ou de sa section, ex. l'intro) avec
+//                      data-slider-wave : les cartes qui arrivent au niveau de ce
+//                      texte descendent juste en dessous.
 
 import { t } from "../utils/i18n.js";
 import { setState } from "../utils/state.js";
@@ -35,6 +40,7 @@ const pad = (n) => String(n).padStart(2, "0");
 // Mode piste (secteurs) : décalages verticaux de la vague (px), carte courante en
 // haut puis bas, mi-hauteur ; écart entre cartes ; réglages repris du prototype.
 const WAVE = [0, 72, 24];
+const AVOID_GAP = 48; // px entre le texte à éviter et la carte placée dessous
 const MOBILE = window.matchMedia("(max-width: 767px)");
 
 function findScroller(slider) {
@@ -140,19 +146,34 @@ function setupSlider(slider) {
     },
     { passive: true },
   );
-  // Viewport qui déborde jusqu'au bord de l'écran (padding = gouttière, réglé
-  // dans Webflow) : les cartes s'arrêtent sur la gouttière, pas sur le bord.
-  const syncPadding = () => {
-    scroller.style.scrollPaddingLeft = getComputedStyle(scroller).paddingLeft;
+  // Débordement jusqu'aux bords de l'écran : la zone qui défile s'étend sous les
+  // marges de la page (marge négative + padding du même montant, mesurés). Seule la
+  // page coupe les cartes, pas le conteneur. La 1re carte reste alignée sur le
+  // contenu : les cartes se calent à --slider-inset du bord (scroll-margin dans
+  // _slider.scss ; iOS ignore le scroll-padding de la zone pour le calage).
+  const bleed = () => {
+    const s = scroller.style;
+    // Marges et padding latéraux de Webflow neutralisés le temps de mesurer : la
+    // zone se place alors exactement sur la colonne du contenu.
+    s.marginLeft = s.marginRight = s.paddingLeft = s.paddingRight = "0px";
+    const r = scroller.getBoundingClientRect();
+    const left = Math.max(0, Math.round(r.left));
+    const right = Math.max(0, Math.round(document.documentElement.clientWidth - r.right));
+    s.marginLeft = `${-left}px`;
+    s.marginRight = `${-right}px`;
+    s.paddingLeft = `${left}px`;
+    s.paddingRight = `${right}px`;
+    s.setProperty("--slider-inset", `${left}px`);
   };
   const onResize = () => {
-    syncPadding();
+    bleed();
     update();
   };
-  // border-box : avec data-slider-bleed, seul le padding varie avec la fenêtre.
+  // On observe le parent (sa largeur suit la page) : la zone qui défile change de
+  // taille quand on la fait déborder, l'observer elle-même relancerait la mesure.
   if (typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(onResize);
-    ro.observe(scroller, { box: "border-box" });
+    ro.observe(scroller.parentElement || scroller);
     // Cartes ajoutées / filtrées : la rangée change de largeur.
     if (track !== scroller) ro.observe(track);
   }
@@ -179,7 +200,8 @@ function blockNextClick(el) {
   setTimeout(() => el.removeEventListener("click", block, { capture: true }), 0);
 }
 
-function setupMouseDrag(slider, scroller, cards) {
+// enabled : glisser actif ou non à cet instant (ex. slider seulement en mobile).
+export function setupMouseDrag(slider, scroller, cards, enabled = () => true) {
   scroller.querySelectorAll("a, img").forEach((el) => el.setAttribute("draggable", "false"));
 
   let drag = null;
@@ -227,7 +249,7 @@ function setupMouseDrag(slider, scroller, cards) {
 
   scroller.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
-    if (slider.classList.contains("is-static")) return;
+    if (slider.classList.contains("is-static") || !enabled()) return;
     drag = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -275,7 +297,6 @@ function setupTrack(slider) {
   const fill = bar && (bar.firstElementChild || bar);
   let current = 0;
   let shift = 0; // décalage horizontal actuel de la rangée (px)
-  let startX = null; // balayage en cours
   let moved = false; // vrai juste après un balayage : le clic qui suit est ignoré
 
   slider.classList.add("is-track");
@@ -294,17 +315,45 @@ function setupTrack(slider) {
     }
   });
 
+  // Texte à éviter (ex. l'intro à gauche) : une carte qui arrive au niveau de
+  // ce texte descend juste en dessous, au lieu de le recouvrir.
+  const avoid = slider.querySelector("[data-slider-avoid]") || slider.closest("section")?.querySelector("[data-slider-avoid]");
+
+  // Décalage vertical (px) pour placer la carte sous le texte à éviter, 0 sinon.
+  // Calculé sur la position finale de la carte (pas pendant la transition).
+  function belowAvoid(item) {
+    if (!avoid) return 0;
+    const box = avoid.getBoundingClientRect();
+    if (!box.height) return 0;
+    const left = slider.getBoundingClientRect().left + base() + item.offsetLeft - items[current].offsetLeft;
+    if (left > box.right + AVOID_GAP || left + item.offsetWidth < box.left) return 0;
+    const top = track.getBoundingClientRect().top + item.offsetTop - (item.offsetParent === track ? 0 : track.offsetTop);
+    return Math.max(0, Math.ceil(box.bottom + AVOID_GAP - top));
+  }
+
+  // Position d'une carte à l'écran si la rangée n'était pas décalée. On lit le
+  // décalage réellement affiché (en plein glisser ou en pleine transition, il
+  // diffère de « shift »), et la position de la carte sans sa vague ni son zoom.
+  function naturalLeft(item) {
+    const shown = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+    const offset = item.offsetParent === track ? item.offsetLeft : item.offsetLeft - track.offsetLeft;
+    return track.getBoundingClientRect().left - shown + offset;
+  }
+
+  // Position de la carte courante depuis le bord de la section (prototype).
+  function base() {
+    const vw = window.innerWidth;
+    return MOBILE.matches ? 20 : Math.max(vw * 0.35, 505 * Math.min(1, vw / 1440));
+  }
+
   function layout() {
     const mobile = MOBILE.matches;
-    const vw = window.innerWidth;
-    // Position de la carte courante depuis le bord de la section (prototype).
-    const base = mobile ? 20 : Math.max(vw * 0.35, 505 * Math.min(1, vw / 1440));
-    const natural = items[current].getBoundingClientRect().left - shift;
-    shift = slider.getBoundingClientRect().left + base - natural;
+    shift = slider.getBoundingClientRect().left + base() - naturalLeft(items[current]);
     track.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
     items.forEach((item, k) => {
       const slot = k - current;
-      const y = mobile ? 0 : WAVE[((slot % 3) + 3) % 3];
+      let y = mobile ? 0 : WAVE[((slot % 3) + 3) % 3];
+      if (!mobile) y = Math.max(y, belowAvoid(item));
       item.style.transform = y ? `translate3d(0, ${y}px, 0)` : "";
       setState(item, "is-current", slot === 0);
     });
@@ -339,61 +388,75 @@ function setupTrack(slider) {
       e.preventDefault();
       go(k);
     });
-    item.addEventListener("focusin", () => k !== current && go(k));
+    // Focus au clavier seulement : à la souris, le focus arrive dès l'appui (avant
+    // même un glisser) et ferait sauter la rangée ; le clic s'en charge.
+    item.addEventListener("focusin", (e) => k !== current && e.target.matches(":focus-visible") && go(k));
   });
 
-  // Glisser au doigt ou à la souris : la rangée suit le geste, puis se cale
-  // sur la carte la plus proche (au moins une carte si le geste est franc).
+  // Glisser au doigt ou à la souris, comme les autres sliders : la rangée suit
+  // le geste, garde un peu d'élan au relâché puis se cale sur la carte la plus proche.
   // ÉTAT : .is-dragging sur la rangée pendant le geste (transition coupée).
-  let dragging = false;
-  let pointerId = null;
+  let drag = null;
   const cardStep = () => (items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : scroller.clientWidth);
 
   scroller.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    startX = e.clientX;
-    pointerId = e.pointerId;
-    dragging = false;
-    moved = false;
+    drag = { id: e.pointerId, x: e.clientX, lastX: e.clientX, lastT: e.timeStamp, v: 0, on: false };
   });
   scroller.addEventListener("pointermove", (e) => {
-    if (startX === null || e.pointerId !== pointerId) return;
-    const dx = e.clientX - startX;
-    if (!dragging) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.on) {
       if (Math.abs(dx) < DRAG_START) return;
-      dragging = true;
+      drag.on = true;
       // Capture seulement une fois le glisser lancé : un simple clic garde sa cible.
       scroller.setPointerCapture(e.pointerId);
       track.classList.add("is-dragging");
     }
+    // Vitesse lissée (px/ms) pour l'élan au relâché.
+    const dt = e.timeStamp - drag.lastT;
+    if (dt > 0) drag.v = drag.v * 0.6 + ((e.clientX - drag.lastX) / dt) * 0.4;
+    drag.lastX = e.clientX;
+    drag.lastT = e.timeStamp;
     // Résistance aux deux bouts de la rangée.
     const atEdge = (dx > 0 && current === 0) || (dx < 0 && current === items.length - 1);
     track.style.transform = `translate3d(${(shift + (atEdge ? dx / 3 : dx)).toFixed(1)}px, 0, 0)`;
   });
   const release = (e) => {
-    if (startX === null || e.pointerId !== pointerId) return;
-    const dx = e.clientX - startX;
-    startX = null;
+    if (!drag || e.pointerId !== drag.id) return;
+    const { on, x, v, lastT } = drag;
+    drag = null;
     if (scroller.hasPointerCapture(e.pointerId)) scroller.releasePointerCapture(e.pointerId);
     track.classList.remove("is-dragging");
-    if (!dragging || e.type === "pointercancel") {
-      if (dragging) layout();
-      dragging = false;
-      return;
-    }
-    dragging = false;
-    if (Math.abs(dx) < DRAG_SWIPE) {
-      layout(); // geste trop court : retour sur la carte courante
-      return;
-    }
+    if (!on) return; // simple clic
+    // Après un glisser, le clic qui suit ne doit jamais ouvrir le lien.
     moved = true;
     blockNextClick(scroller);
-    const steps = Math.max(1, Math.round(Math.abs(dx) / (cardStep() || 1)));
-    go(current + (dx < 0 ? steps : -steps));
     setTimeout(() => (moved = false), 0);
+    if (e.type === "pointercancel") return layout();
+    const dx = e.clientX - x;
+    // Élan : la vitesse est ignorée si le geste s'est arrêté avant le relâché.
+    const speed = e.timeStamp - lastT > 100 ? 0 : v;
+    const travel = dx + speed * DRAG_MOMENTUM;
+    let steps = Math.round(-travel / (cardStep() || 1));
+    // Geste franc mais plus court qu'une demi-carte : on avance quand même d'une carte.
+    if (!steps && Math.abs(dx) >= DRAG_SWIPE) steps = dx < 0 ? 1 : -1;
+    go(current + steps);
   };
   scroller.addEventListener("pointerup", release);
   scroller.addEventListener("pointercancel", release);
+
+  // Un parent en overflow: hidden défile quand même pour montrer un lien qui prend
+  // le focus : toute la rangée serait décalée. On remet ce défilement à zéro.
+  for (let el = scroller; el && el !== document.body; el = el.parentElement) {
+    if (getComputedStyle(el).overflowX === "visible") continue;
+    el.addEventListener("scroll", () => {
+      if (el.scrollLeft) {
+        el.scrollLeft = 0;
+        layout();
+      }
+    });
+  }
 
   let timer = null;
   window.addEventListener("resize", () => {

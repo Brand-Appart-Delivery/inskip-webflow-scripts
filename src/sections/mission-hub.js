@@ -18,8 +18,9 @@
 // Sans JS, ou si le visiteur réduit les animations : section normale, sans scène.
 // Pendant l'animation, la scène pilote le thème du header (data-header-theme).
 
-import { onScrollFrame, clamp, lerp, easeInOutCubic as ease } from "../utils/scroll-loop.js";
+import { onScrollFrame, requestScrollFrame, clamp, lerp, easeInOutCubic as ease } from "../utils/scroll-loop.js";
 import { prefersReducedMotion } from "../utils/motion.js";
+import { preparePastilleCycle } from "../utils/pastille-cycle.js";
 
 // Géométrie des états, en px de maquette (repris tel quel du prototype).
 const LAYOUTS = {
@@ -156,6 +157,8 @@ function setupHub(section) {
   const finalWords = splitWords(title);
   const { big, pastille } = buildBigTitle(title, pastilleImg && (pastilleImg.currentSrc || pastilleImg.src));
   const bigWords = [...big.querySelectorAll(".hub-word")];
+  // Pastille ouverte : défilement des photos des missions (images des onglets).
+  const cycle = preparePastilleCycle(pastilleImg, pastille, { images: "[data-mission-hub] [data-mission-panel] img" });
   bigWrap.appendChild(big);
   let ctaCopy = null;
   if (cta) {
@@ -172,10 +175,19 @@ function setupHub(section) {
 
   let extra = 0; // contenu final plus haut que l'écran : place ajoutée sous la scène
   let morph = null; // trajets mot à mot du grand titre vers le titre final (mesurés une fois)
+  // Hauteur d'écran STABLE : celle de la scène (100vh). Sur mobile, window.innerHeight
+  // change quand la barre d'adresse apparaît / disparaît pendant le scroll : la section
+  // (5 hauteurs d'écran) changeait de hauteur à chaque fois et la page sautait.
+  let viewH = 0;
+  let viewW = 0;
+  let contentH = 0;
   function measure() {
-    const H = window.innerHeight;
+    const H = stage.clientHeight || window.innerHeight;
     const L = window.innerWidth < 768 ? LAYOUTS.mobile : LAYOUTS.desktop;
-    extra = Math.max(0, L.padTop + content.offsetHeight - H);
+    viewH = H;
+    viewW = stage.clientWidth;
+    contentH = content.offsetHeight;
+    extra = Math.max(0, L.padTop + contentH - H);
     // La place du contenu qui dépasse de l'écran va dans la marge basse, pas dans la
     // zone de la scène : la scène se décroche toujours au même endroit, même quand un
     // onglet plus haut ou plus court change la hauteur du bloc (pas de saut de scroll),
@@ -184,7 +196,19 @@ function setupHub(section) {
     section.style.paddingBottom = `${bottom}px`;
     section.style.height = `${H * (1 + SCROLL_VH) + bottom}px`;
     stage.style.setProperty("--hub-extra", `${extra}px`);
+    // Valeurs fixes pour une mise en page : posées ici, pas à chaque image.
+    inner.style.setProperty("--hub-pad", `${L.cardPad}px`);
+    inner.style.paddingTop = `${L.padTop}px`;
     morph = null;
+    last = null; // tout est à réécrire
+    requestScrollFrame();
+  }
+
+  // Redimensionnement : rien à refaire si seule la hauteur de la fenêtre a bougé
+  // (barre d'adresse mobile) et que la scène garde sa taille.
+  function onResize() {
+    if (stage.clientHeight === viewH && stage.clientWidth === viewW) return;
+    measure();
   }
 
   // Centre et taille de chaque mot, au repos, dans les deux titres. Mesuré quand la carte
@@ -212,11 +236,15 @@ function setupHub(section) {
     title.style.transform = "";
   }
 
+  let last = null; // dernière image dessinée : rien à réécrire si rien n'a bougé
+  let inertState = null;
   function frame() {
-    const W = stage.clientWidth;
-    const H = window.innerHeight;
+    const W = viewW;
+    const H = viewH;
     const rect = section.getBoundingClientRect();
     const p = clamp(-rect.top / (H * SCROLL_VH));
+    if (last && last.p === p && last.W === W && last.H === H) return;
+    last = { p, W, H };
     const L = W < 768 ? LAYOUTS.mobile : LAYOUTS.desktop;
     const s = Math.min(W / L.D.W, H / L.D.H);
     const ox = (W - L.D.W * s) / 2;
@@ -266,23 +294,20 @@ function setupHub(section) {
       color: mixWhiteToNavy(tLight),
     });
     const tPast = clamp((tOpen - 0.55) / 0.45);
+    if (tPast > 0.97) cycle.play(); // pastille ouverte (la valeur plafonne juste sous 1)
     Object.assign(pastille.style, {
       width: `${1.25 * fs * tPast}px`,
       marginLeft: `${0.25 * fs * tPast}px`,
       marginRight: `${0.25 * fs * tPast}px`,
       opacity: tPast,
     });
-    inner.style.setProperty("--hub-pad", `${L.cardPad}px`);
-    inner.style.paddingTop = `${L.padTop}px`;
-
     // Nuit → jour.
     day.style.opacity = tLight;
 
     // É4 → É5 : chaque mot du grand titre glisse et rétrécit jusqu'à sa place dans le
     // titre final, en prenant sa couleur (mots d'accent en bleu) ; la pastille se referme.
     // Arrivés, les mots se superposent exactement au vrai titre, qui prend le relais.
-    const bh = bigWrap.offsetHeight;
-    bigWrap.style.top = `${(r[3] - bh) / 2}px`;
+    // (Grand titre centré dans la carte en CSS : plus de mesure à chaque image.)
     const bigColor = parseRgb(mixWhiteToNavy(tLight));
     if (tTabs > 0 && !morph) measureMorph();
     bigWords.forEach((w, i) => {
@@ -313,8 +338,12 @@ function setupHub(section) {
       child.style.opacity = tm;
       child.style.transform = `translateY(${lerp(40, 0, tm)}px)`;
     });
-    content.style.pointerEvents = tTabs > 0.9 ? "auto" : "none";
-    content.inert = tTabs < 0.9; // pas de focus clavier sur un contenu invisible
+    const live = tTabs >= 0.9;
+    if (live !== inertState) {
+      inertState = live;
+      content.style.pointerEvents = live ? "auto" : "none";
+      content.inert = !live; // pas de focus clavier sur un contenu invisible
+    }
 
     // Header : sombre tant que la carte nuit couvre le haut de l'écran.
     const dark = tOpen > 0.6 && tLight < 0.5;
@@ -322,10 +351,18 @@ function setupHub(section) {
   }
 
   measure();
-  window.addEventListener("resize", measure);
+  window.addEventListener("resize", onResize);
   // Police chargée après coup : les mots changent de largeur, trajets à remesurer.
   document.fonts?.ready.then(measure);
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(measure).observe(content);
+  // Contenu qui change de hauteur (onglet plus long…) : seulement carte plein écran.
+  // Pendant l'ouverture, la carte s'élargit à chaque image et le contenu avec : la
+  // mesure complète tournait à chaque image (saccades sur mobile).
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      if (card.offsetWidth < stage.clientWidth - 1) return;
+      if (content.offsetHeight !== contentH) measure();
+    }).observe(content);
+  }
   onScrollFrame(frame);
 }
 

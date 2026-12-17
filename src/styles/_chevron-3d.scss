@@ -3,10 +3,10 @@
 .chevron-3d-stage {
   position: absolute; // « inset » négatif posé par le JS : canvas plus grand que le bloc
   pointer-events: none;
-  will-change: transform; // entrée depuis le bord de la page
-  // Fondu vers le bas, comme le dégradé de fond devant le chevron sur la maquette
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 86%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 86%);
+  will-change: transform; // entrée (glissement)
+  // Fondu vers le bas : fait dans le shader (chevron-3d.js, maskY). Un mask-image CSS
+  // sur un canvas redessiné à chaque image était recalculé en continu, et saccadait
+  // au scroll sur iPhone.
 
   canvas {
     display: block;
@@ -23,6 +23,7 @@
 
 // Jamais de repli SVG : s'il en reste un dans le bloc, il ne s'affiche pas
 // (l'ancien SVG est sauvegardé dans webflow/chevron-svg-fallback.html).
-[data-chevron-3d] svg {
+// (Variante 2 : le SVG posé par le JS, .chevron-svg, reste affiché.)
+[data-chevron-3d] svg:not(.chevron-svg) {
   display: none;
 }

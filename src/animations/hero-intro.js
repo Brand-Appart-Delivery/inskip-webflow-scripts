@@ -10,11 +10,15 @@
 //   [data-hero-pastille]        image de la pastille (masquée dans Webflow) ;
 //                               insérée après le retour à la ligne du titre
 //   [data-hero-fade]            bloc qui apparaît en fondu après le titre
+//   [data-hero-media]           grande photo du hero (ex. page bureau) : s'ouvre
+//                               depuis une pastille au centre, à la fin du titre
 // ÉTAT : .is-in sur le titre et les blocs une fois l'entrée lancée.
 // Visiteur qui réduit les animations, ou script arrivé après 1,2 s (titre déjà
 // affiché, voir head code) : tout est affiché sans mouvement.
 
+import { isVariant2 } from "../utils/variant.js";
 import { prefersReducedMotion } from "../utils/motion.js";
+import { preparePastilleCycle } from "../utils/pastille-cycle.js";
 
 const WORD_DELAY = 0.06; // s entre deux mots
 const START_DELAY = 150; // ms après le chargement
@@ -22,9 +26,11 @@ const START_DELAY = 150; // ms après le chargement
 // retirée au bout de 1,2 s. Absente quand le script arrive : titre déjà visible.
 const INTRO_CLASS = "inskip-intro";
 
-// Images dans le titre (ex. 404) : masquées et montées comme un mot.
+// Images dans le titre (ex. 404) : masquées et montées comme un mot. Sauf la photo
+// de la pastille, qui a sa propre ouverture : enveloppée comme un mot, elle se
+// calait sur la hauteur de la ligne et son bas était coupé.
 function wrapImages(title) {
-  return [...title.querySelectorAll("img")].map((img) => {
+  return [...title.querySelectorAll("img")].filter((img) => !img.closest(".hero-pastille")).map((img) => {
     const mask = document.createElement("span");
     mask.className = "hero-word";
     const inner = document.createElement("span");
@@ -100,9 +106,11 @@ export function initHeroIntro(root = document) {
   if (!title) return;
   title.setAttribute("data-hero-title", "");
   const fades = [...root.querySelectorAll("[data-hero-fade]")];
+  const medias = [...root.querySelectorAll("[data-hero-media]")];
 
   // Pastille : en début de 2e ligne, juste après le retour à la ligne (prototype).
-  const source = root.querySelector("[data-hero-pastille]");
+  // (Variante 2 : pas de pastille.)
+  const source = isVariant2() ? null : root.querySelector("[data-hero-pastille]");
   let pastille = null;
   if (source) {
     pastille = document.createElement("span");
@@ -115,11 +123,15 @@ export function initHeroIntro(root = document) {
     const br = title.querySelector("br");
     if (br) br.after(pastille, " ");
   }
+  // Une fois ouverte, la pastille fait défiler les images des études de cas
+  // (lues sur /clients ; options data-pastille-* : voir utils/pastille-cycle.js).
+  const cycle = preparePastilleCycle(source, pastille, { images: "[data-clients-case] > img", page: "/clients" });
 
   const html = document.documentElement;
   if (prefersReducedMotion() || !html.classList.contains(INTRO_CLASS)) {
     html.classList.remove(INTRO_CLASS);
-    [title, ...fades].forEach((el) => el.classList.add("is-in", "is-static"));
+    [title, ...fades, ...medias].forEach((el) => el.classList.add("is-in", "is-static"));
+    setTimeout(cycle.play, 600);
     return;
   }
 
@@ -147,9 +159,22 @@ export function initHeroIntro(root = document) {
     el.style.setProperty("--fade-i", i);
     el.classList.add("is-ready");
   });
+  // Grandes photos : ouverture à la fin du titre, arrondi final = celui du bloc
+  // (ou de son image, si c'est elle qui porte l'arrondi).
+  medias.forEach((el) => {
+    const radius = (node) => parseFloat(node && getComputedStyle(node).borderTopLeftRadius) || 0;
+    el.style.setProperty("--media-radius", `${Math.max(radius(el), radius(el.querySelector("img")))}px`);
+    el.style.setProperty("--hero-delay", `${Math.max(0, words.length - 2) * WORD_DELAY}s`);
+    el.classList.add("is-ready");
+  });
   // Les mots sont maintenant cachés dans leur masque : on peut lever le masquage global.
   html.classList.remove(INTRO_CLASS);
   setTimeout(() => {
-    requestAnimationFrame(() => [title, ...fades].forEach((el) => el.classList.add("is-in")));
+    requestAnimationFrame(() => [title, ...fades, ...medias].forEach((el) => el.classList.add("is-in")));
   }, START_DELAY);
+  // Défilement des images une fois la pastille ouverte (ouverture : 1 s après son délai).
+  if (pastille) {
+    const delay = parseFloat(pastille.style.getPropertyValue("--hero-delay")) || 0;
+    setTimeout(cycle.play, START_DELAY + delay * 1000 + 900);
+  }
 }

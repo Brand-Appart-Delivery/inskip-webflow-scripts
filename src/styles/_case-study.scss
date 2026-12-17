@@ -14,7 +14,7 @@
     line-height: 26px;
     font-weight: 400;
     letter-spacing: 0;
-    color: var(--_thème---text-secondary, #4b4b63);
+    color: var(--_thème---text-secondary, #52525f);
   }
 }
 
@@ -61,11 +61,11 @@
 }
 
 .cas-step-num {
-  font-size: 24px;
-  line-height: 30px;
+  font-size: var(--_typographie---text-h4, 1.5rem);
+  line-height: 1.25;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: var(--_thème---text-accent, #0050dc);
+  color: var(--_thème---text-accent, #0053de);
 }
 
 .cas-step-body {
@@ -76,31 +76,27 @@
 
 .cas-step-title {
   margin: 0;
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--_typographie---text-h5, 1.25rem);
+  line-height: 1.4;
   font-weight: 400;
   letter-spacing: -0.01em;
 
-  @media (max-width: 767px) {
-    font-size: 18px;
-    line-height: 26px;
-  }
 }
 
 .cas-step-desc {
   margin: 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--_thème---text-secondary, #4b4b63);
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--_thème---text-secondary, #52525f);
 }
 
 // Sommaire : lien de la section visible sur fond gris clair.
 [data-cas-toc-link].is-active {
-  background-color: var(--_thème---bg-subtle, #f7f7fa);
+  background-color: var(--_thème---bg-subtle, #faf9fc);
 }
 
 [data-cas-toc-link]:hover {
-  background-color: var(--_thème---bg-subtle, #f7f7fa);
+  background-color: var(--_thème---bg-subtle, #faf9fc);
 }
 
 // Chiffres clés qui défilent en bas de l'image (même bande que l'accueil, en blanc).
@@ -115,14 +111,15 @@
 
   .stat-label {
     max-width: 140px;
-    font-size: 11px;
-    line-height: 14px;
-    color: rgba(255, 255, 255, 0.72);
+    // Légende (caption) : 12/16, le plus petit texte autorisé du site.
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--_primitives---violet-300, #d6d5fd);
   }
 
-  // Séparateur : pastille vert citron, comme la maquette.
+  // Séparateur : chevron vert citron (forme dans _marquee.scss).
   .home-figure-sep {
-    background-color: var(--_primitives---green-500, #dfe95c);
+    background-color: var(--_primitives---green-500, #dae94f);
   }
 
   @media (max-width: 767px) {
@@ -132,8 +129,8 @@
 
     .stat-label {
       max-width: 110px;
-      font-size: 10px;
-      line-height: 12px;
+      font-size: 11px;
+      line-height: 14px;
     }
   }
 }

@@ -2,17 +2,41 @@
 .is-marquee {
   overflow: hidden;
 
+  // Rangée toujours en ligne, même posée en grille dans Webflow (ex. logos des secteurs).
   [data-marquee-track] {
+    display: flex;
     flex-wrap: nowrap;
     width: max-content;
     will-change: transform;
+
+    > * {
+      flex: none;
+    }
   }
+}
+
+// Bande à bords fondus à l'intérieur : la coupe ne se fait qu'à l'horizontale, sinon
+// la marge haute / basse de la fenêtre fondue (voir plus bas) était coupée par la
+// bande, avec le bas des logos plus hauts que la rangée (AFD, Bouygues, Danone…).
+.is-marquee:has(.is-marquee-fade) {
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 // Bords fondus (data-marquee-fade) : un masque efface le contenu vers les bords,
 // le fond de la section apparaît à travers (dégradé, image, clair ou sombre).
+// Le masque ne couvre que la boîte de l'élément : des logos plus hauts que la rangée
+// (logos recadrés jusqu'à 44 px dans une rangée de 24 px) y étaient coupés en haut et
+// en bas. La boîte est agrandie en hauteur, sans rien décaler (marges négatives).
+// content-box : une hauteur fixée dans Webflow (ex. 100 % dans les panneaux secteurs)
+// reste celle du contenu, les marges s'ajoutent autour (sinon les cases sont coupées).
 .is-marquee-fade {
   --marquee-fade-w: var(--marquee-fade, 188px);
+  box-sizing: content-box;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  margin-top: -16px;
+  margin-bottom: -16px;
   -webkit-mask-image: linear-gradient(
     90deg,
     transparent 0,
@@ -28,8 +52,9 @@
     transparent 100%
   );
 
+  // Mobile : 50px au plus, même si une largeur est donnée (bande étroite).
   @media screen and (max-width: 767px) {
-    --marquee-fade-w: var(--marquee-fade, 50px);
+    --marquee-fade-w: min(var(--marquee-fade, 50px), 50px);
   }
 }
 
@@ -39,7 +64,7 @@
 .is-marquee-rows {
   display: flex;
   flex-direction: column;
-  background-color: var(--_primitives---navy-900, #000017);
+  background-color: var(--_primitives---navy-900, #00002e);
 
   .marquee-row {
     flex: 1;
@@ -82,4 +107,16 @@
     font-size: 12px;
     line-height: 17px;
   }
+}
+
+// Séparateur des chiffres clés (classe .home-figure-sep du design system, accueil et
+// études de cas) : petit chevron INSKIP vert citron, comme la maquette Figma
+// (8,4 × 10,4 px), au lieu d'une pastille ronde. La couleur reste celle de Webflow
+// (background-color), le masque dessine la forme.
+.home-figure-sep {
+  width: 8.4px;
+  height: 10.4px;
+  border-radius: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 356.3 446'%3E%3Cpath d='M176.729 0.5C181.13 0.5 185.286 2.52256 188.001 5.98535L355.037 219.042C356.048 220.331 356.054 222.142 355.054 223.438L188.001 439.927C185.289 443.441 181.1 445.499 176.661 445.499H48.707C44.2904 445.499 41.7619 440.465 44.3984 436.922L204.891 221.233L44.5244 9.11035C41.8497 5.5722 44.3741 0.5 48.8096 0.5H176.729ZM0.5 127.412C0.5 124.077 4.65849 122.553 6.81348 125.099L83.665 215.876C87.0512 219.876 87.0565 225.736 83.6777 229.742L6.81738 320.866C4.66493 323.417 0.500292 321.896 0.5 318.558V127.412Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 356.3 446'%3E%3Cpath d='M176.729 0.5C181.13 0.5 185.286 2.52256 188.001 5.98535L355.037 219.042C356.048 220.331 356.054 222.142 355.054 223.438L188.001 439.927C185.289 443.441 181.1 445.499 176.661 445.499H48.707C44.2904 445.499 41.7619 440.465 44.3984 436.922L204.891 221.233L44.5244 9.11035C41.8497 5.5722 44.3741 0.5 48.8096 0.5H176.729ZM0.5 127.412C0.5 124.077 4.65849 122.553 6.81348 125.099L83.665 215.876C87.0512 219.876 87.0565 225.736 83.6777 229.742L6.81738 320.866C4.66493 323.417 0.500292 321.896 0.5 318.558V127.412Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }

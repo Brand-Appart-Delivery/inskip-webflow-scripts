@@ -8,13 +8,12 @@
   display: none !important;
 }
 
-// Éléments ajoutés par « Afficher plus » (more.js) : fondu + montée, en cascade,
-// dans l'esprit des apparitions du site (_motion.scss). Animation (et pas
-// transition) avec remplissage « backwards » : elle ne bloque pas les survols.
+// Éléments ajoutés par « Afficher plus » (more.js) : montée courte en cascade, sans
+// fondu (comme les cartes des listes, _motion.scss). Animation (et pas transition)
+// avec remplissage « backwards » : elle ne bloque pas les survols.
 @keyframes more-in {
   from {
-    opacity: 0;
-    transform: translateY(32px);
+    transform: translateY(16px);
   }
 }
 

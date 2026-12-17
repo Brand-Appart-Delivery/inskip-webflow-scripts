@@ -17,9 +17,21 @@
     [data-res-offres],
     [data-res-secteurs],
     [data-offre-section="outils"],
-    [data-offre-section="etudes-de-cas"]
+    [data-offre-section="etudes-de-cas"],
+    [data-mission-cases],
+    [data-secteur-cases],
+    [data-hero-refs],
+    [data-bureau-secteurs],
+    [data-bureau-contacts]
   ):has(.w-dyn-list):not(:has(.w-dyn-item)) {
   // .w-dyn-list et pas .w-dyn-empty : sans élément « Empty State », Webflow sort
   // une liste vide (<div class="w-dyn-list"></div>), ex. bureau sans étude de cas.
+  display: none;
+}
+
+// Section « complémentaire » d'une fiche offre : elle n'a de sens qu'avec son titre
+// (champ CMS facultatif). Titre vide → section entière masquée (sinon il ne reste
+// que le bouton « Réservez votre démo » au milieu d'une grande section vide).
+[data-offre-section="complementaire"]:has(h2.w-dyn-bind-empty) {
   display: none;
 }

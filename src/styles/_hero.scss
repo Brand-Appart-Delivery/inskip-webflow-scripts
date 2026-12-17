@@ -68,6 +68,12 @@ $accent-gradient: linear-gradient(
 // Le fil est le 1er enfant d'un bloc en flex dont l'écart (gap) est le grand écart
 // titre → texte réglé dans Webflow ; on impose cet écart partout et on le réduit
 // sous le fil seul (marge négative), pour qu'il reste proche de son titre.
+// Valeurs recopiées dans Webflow (row-gap des conteneurs de hero, padding-top de
+// .page-hero et de la combo .page-hero.hero-light, margin-bottom de .breadcrumb ;
+// .breadcrumb.is-flush sur l'étude de cas) :
+// main.css arrive après le premier affichage, le hero doit déjà être à la bonne
+// hauteur (sinon la section suivante apparaît puis saute). Garder les deux identiques.
+// Règles ci-dessous recopiées aussi dans webflow/head-code.html (1er affichage).
 $hero-gap: clamp(2.5rem, 0.563rem + 8.263vw, 8rem); // titre → texte (40 → 128 px)
 $hero-bc-top: clamp(2.5rem, 1.972rem + 2.254vw, 4rem); // nav → fil (40 → 64 px)
 $hero-bc-title: clamp(2rem, 1.648rem + 1.502vw, 3rem); // fil → titre (32 → 48 px)
@@ -75,12 +81,26 @@ $hero-bc-title: clamp(2rem, 1.648rem + 1.502vw, 3rem); // fil → titre (32 → 
 .page-hero:has(.breadcrumb:first-child) {
   padding-top: $hero-bc-top;
 
-  // Sauf l'étude de cas (héros centré, écart unique de 48 px : fil et titre déjà justes).
-  :has(> .breadcrumb:first-child):not(.cas-t-hero-content) {
+  // Hero sous le header transparent (pages offre) : il remonte sous le header
+  // (--header-overlap, _header.scss) ; on ajoute cette hauteur pour que le fil reste
+  // à la même distance de la nav que sur les autres pages.
+  &[data-header-bg="transparent"] {
+    padding-top: calc(#{$hero-bc-top} + var(--header-overlap, 0px));
+  }
+
+  // Sauf l'étude de cas (héros centré, écart unique de 48 px : fil et titre déjà justes)
+  // et l'article de blog (écart resserré, ci-dessous).
+  :has(> .breadcrumb:first-child):not(.cas-t-hero-content, .res-t-hero-content) {
     row-gap: $hero-gap;
 
     > .breadcrumb:first-child {
       margin-bottom: calc(#{$hero-bc-title} - #{$hero-gap});
     }
+  }
+
+  // Article de blog : tags, titre, chapô et auteur à 32 px (space-32, réglé aussi dans
+  // Webflow) ; le fil garde sa distance habituelle avec ce qui le suit.
+  .res-t-hero-content > .breadcrumb:first-child {
+    margin-bottom: calc(#{$hero-bc-title} - var(--_espacements---space-32, 32px));
   }
 }

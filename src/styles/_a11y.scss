@@ -10,6 +10,8 @@
 // pas de contour (il doublait la bordure du champ). Au focus, la bordure fonce
 // doucement et le fond se teinte d'un gris bleuté très clair ; au survol, la
 // bordure fonce à peine. La recherche du header a son propre style (_header.scss).
+// Teinte mélangée au fond du thème (pas au blanc) : en thème sombre (page Password),
+// le champ reste bleu nuit au lieu de devenir blanc.
 :is(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="hidden"]), textarea, select, .select-button):not([data-search-input]) {
   transition:
     background-color 0.25s ease,
@@ -19,8 +21,8 @@
   &:focus-visible,
   .is-select-open > & {
     outline: none;
-    border-color: color-mix(in srgb, var(--_thème---text-primary, #00002e) 40%, #fff);
-    background-color: color-mix(in srgb, var(--_thème---text-primary, #00002e) 3%, #fff);
+    border-color: color-mix(in srgb, var(--_thème---text-primary, #00002e) 40%, var(--_thème---bg-page, #fff));
+    background-color: color-mix(in srgb, var(--_thème---text-primary, #00002e) 3%, var(--_thème---bg-page, #fff));
   }
 }
 

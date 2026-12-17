@@ -65,18 +65,28 @@
   align-items: center;
 }
 
-// Grand titre centré dans la carte (copie décorative, aria-hidden).
+// Grand titre centré dans la carte (copie décorative, aria-hidden). Centré en CSS
+// (toute la hauteur de la carte, contenu au milieu) : le JS ne le mesure plus à chaque
+// image. Le bloc couvre la carte : il laisse passer les clics, ses enfants (bouton) non.
 .hub-big {
   position: absolute;
+  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  pointer-events: none;
   gap: 32px;
   padding: 0 var(--hub-pad, 64px);
   transform-origin: 50% 50%;
   will-change: transform, opacity;
+
+  > * {
+    pointer-events: auto;
+  }
 }
 
 .hub-big-title {

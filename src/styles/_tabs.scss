@@ -1,0 +1,426 @@
+// src/styles/_tabs.scss — onglets (components/tabs.js).
+
+// Option data-tabs-indicator : une seule pastille, posée sous les onglets, glisse
+// jusqu'à l'onglet actif. Couleur, arrondi, position et taille posés par le script.
+.has-tabs-indicator {
+  position: relative;
+  isolation: isolate;
+}
+
+.tabs-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  &.is-ready {
+    transition:
+      transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+      width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+      height 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  &.is-hidden {
+    visibility: hidden;
+  }
+}
+
+// L'onglet actif perd son propre fond (c'est la pastille qui le dessine), au survol aussi.
+[data-tabs].has-tabs-indicator [data-tab].is-active {
+  background-color: transparent;
+}
+
+// Variante « line » : la ligne passe au-dessus des bordures grises des onglets, et
+// l'onglet actif reprend la bordure au repos (c'est la ligne qui le souligne).
+.tabs-indicator.is-line {
+  z-index: 1;
+}
+
+[data-tabs-indicator="line"] [data-tab].is-active {
+  border-bottom-color: var(--tabs-line-rest, transparent);
+}
+
+// Option data-tabs-swap (tabs.js) : changement de panneau comme le méga-menu.
+// Le cadre [data-tab-media] reste en place et coupe ce qui dépasse, son contenu glisse :
+// l'ancien (.is-tab-leaving) sort d'un côté, le nouveau (.is-tab-swap) entre de l'autre.
+// Onglet plus bas : sortie à gauche, entrée par la droite ; plus haut (.is-back) : l'inverse.
+// Le reste du nouveau panneau monte en fondu ; celui de l'ancien est masqué.
+$ease-swap: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+@keyframes tab-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes tab-slide-in {
+  from {
+    translate: var(--tab-slide) 0;
+  }
+}
+
+@keyframes tab-slide-out {
+  to {
+    translate: calc(var(--tab-slide) * -1) 0;
+  }
+}
+
+[data-tabs-swap] {
+  --tab-slide: 100%;
+
+  // Liste d'onglets plus aérée (ex. secteurs d'activité) : zone de clic plus haute.
+  &:not(.is-tabs-slider) [data-tab] {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  // La zone qui contient la liste ne défile plus : elle prend sa hauteur et le bloc
+  // grandit avec elle (Webflow lui donne une hauteur fixe, gardée comme minimum).
+  &:not(.is-tabs-slider) {
+    height: auto !important;
+    min-height: 466px;
+  }
+
+  &:not(.is-tabs-slider) :has(> .w-dyn-list [data-tab]) {
+    flex: none;
+    overflow: visible;
+  }
+
+  &.is-back {
+    --tab-slide: -100%;
+  }
+
+  .is-tab-swap {
+    z-index: 1;
+
+    > :not([data-tab-media]) > * {
+      animation: tab-swap 0.3s $ease-swap both;
+    }
+
+    [data-tab-media] {
+      overflow: hidden;
+      background: none; // l'ancienne image reste visible dessous en sortant
+
+      > * {
+        animation: tab-slide-in 0.5s $ease-swap both;
+      }
+    }
+  }
+
+  // Nouvelle image pas encore chargée : le nouveau panneau attend, caché.
+  .is-tab-wait {
+    visibility: hidden;
+  }
+
+  .is-tab-leaving {
+    visibility: hidden;
+
+    [data-tab-media] {
+      visibility: visible;
+      overflow: hidden;
+
+      > * {
+        animation: tab-slide-out 0.5s $ease-swap both;
+      }
+    }
+  }
+}
+
+// Option data-tabs-mobile="slider" (tabs.js, sous 992 px) : plus d'onglets, chaque
+// panneau devient une carte qui défile au doigt ; la suivante dépasse à droite.
+.is-tabs-slider {
+  // Bloc collé aux bords de l'écran (pas de marge avec la page), sans arrondi.
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+
+  > :has(.tabs-slider-track) {
+    border-radius: 0;
+  }
+
+  // Rien ne coupe la rangée entre elle et le bloc (ex. zone d'onglets en overflow auto).
+  :has(.tabs-slider-track) {
+    overflow: visible;
+  }
+
+  [data-tab] {
+    display: none;
+  }
+
+  [data-tab-panel] {
+    position: static;
+  }
+
+  // Description des cartes : 4 lignes au plus, « … » si elle est plus longue.
+  [data-tab-panel] .w-richtext {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+
+    > * {
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+  }
+
+  .tabs-slider-track {
+    display: flex;
+    gap: 12px;
+    // Jusqu'aux bords du bloc ; les cartes s'arrêtent sur la marge intérieure du bloc.
+    margin-left: calc(var(--tabs-slider-bleed, 0px) * -1);
+    margin-right: calc(var(--tabs-slider-bleed, 0px) * -1);
+    padding-left: var(--tabs-slider-bleed, 0px);
+    padding-right: var(--tabs-slider-bleed, 0px);
+    scroll-padding-left: var(--tabs-slider-bleed, 0px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > * {
+      flex: 0 0 86%;
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+
+    // Glisser à la souris (slider.js) : aimantation coupée pendant le geste, sinon la
+    // rangée revient sans cesse sur la carte de départ (ce fichier passe après
+    // _slider.scss, sa règle « mandatory » l'emportait).
+    &.is-dragging {
+      scroll-snap-type: none;
+      scroll-behavior: auto;
+      user-select: none;
+    }
+  }
+
+  // Carte entière cliquable (tabs.js) : le lien du panneau recouvre la carte, son
+  // bouton n'est plus affiché. Ses parents dans le panneau ne doivent pas être
+  // positionnés, sinon le lien ne couvrirait que l'un d'eux.
+  .has-card-link {
+    position: relative;
+  }
+
+  [data-tab-panel] :has(.is-card-link) {
+    position: static;
+  }
+
+  .is-card-link-wrap {
+    display: contents;
+  }
+
+  .is-card-link {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    overflow: hidden;
+
+    // Contenu caché (pas d'opacité sur le lien : son focus reste visible).
+    > * {
+      visibility: hidden;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--_thème---text-primary);
+      outline-offset: -2px;
+    }
+  }
+
+  // Pas de bande de logos dans les cartes (bloc qui contient le [data-marquee]).
+  [data-tab-panel] :has(> [data-marquee]) {
+    display: none;
+  }
+}
+
+.tabs-slider-controls {
+  display: none;
+}
+
+.is-tabs-slider .tabs-slider-controls {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 20px;
+
+  .slider-count {
+    flex: none;
+    margin: 0;
+  }
+
+  .slider-bar {
+    flex: 1;
+  }
+
+  .slider-bar-fill {
+    transition: width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+}
+
+// Option data-tabs-mobile="select" (tabs.js) : la barre d'onglets devient un menu
+// déroulant, même rendu que le sommaire des pages légales en mobile. Mode coupé :
+// l'enveloppe ne compte pas dans la mise en page et le bouton est caché.
+.tabs-select {
+  display: contents;
+}
+
+.tabs-select-toggle {
+  display: none;
+}
+
+// Mesure (tabs.js) : la barre normale, onglets sans retour à la ligne ni rétrécissement.
+.tabs-select.is-measuring {
+  .tabs-select-part {
+    flex-shrink: 0;
+  }
+
+  [data-tab] {
+    white-space: nowrap;
+  }
+}
+
+.tabs-select.is-select {
+  display: block;
+  align-self: stretch;
+  width: 100%;
+  border: 1px solid var(--_thème---border-subtle);
+  border-radius: var(--_espacements---radius-lg);
+  background-color: var(--_thème---bg-page);
+  overflow: hidden;
+
+  .tabs-select-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--_espacements---space-12);
+    width: 100%;
+    margin: 0;
+    padding: 14px var(--_espacements---space-16);
+    border: 0;
+    background: none;
+    color: var(--_thème---text-primary);
+    font: inherit;
+    font-size: 15px;
+    line-height: 22px;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--_thème---text-primary);
+      outline-offset: -2px;
+      border-radius: var(--_espacements---radius-lg);
+    }
+  }
+
+  .tabs-select-label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tabs-select-chevron {
+    display: flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--_thème---icon-default);
+    transition: transform 0.2s ease;
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  &.is-open .tabs-select-chevron {
+    transform: rotate(180deg);
+  }
+
+  // Liste : repliée par défaut, en colonne une fois dépliée ; styles Webflow de la
+  // barre neutralisés (pilule, bordures, défilement horizontal).
+  .tabs-select-box {
+    display: none;
+    align-self: stretch;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 8px 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  &.is-open .tabs-select-box {
+    display: block;
+  }
+
+  .tabs-select-part {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: none;
+    gap: 2px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .tabs-indicator {
+    display: none;
+  }
+
+  [data-tab] {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 10px var(--_espacements---space-12);
+    border: 0;
+    border-radius: var(--_espacements---radius-md);
+    background-color: transparent;
+    color: var(--_thème---text-primary);
+    font-size: 14px;
+    line-height: 22px;
+    text-align: left;
+    white-space: normal;
+    transition: background-color 0.2s ease;
+
+    &:hover,
+    &.is-active {
+      background-color: var(--_thème---bg-subtle);
+      color: var(--_thème---text-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--_thème---text-primary);
+      outline-offset: -2px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs-indicator.is-ready {
+    transition: none;
+  }
+
+  .tabs-select .tabs-select-chevron,
+  .tabs-select [data-tab] {
+    transition: none;
+  }
+}

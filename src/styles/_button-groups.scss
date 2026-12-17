@@ -1,0 +1,25 @@
+// Groupes « bouton principal + secondaire » (hero de l'accueil, hero d'une offre,
+// bloc final « Parlons de vos enjeux »…) : sur mobile, boutons empilés en pleine
+// largeur, comme le hero de l'accueil, et texte centré dans chaque bouton.
+// Détection par la composition du groupe (bouton split suivi d'un bouton), rien à
+// poser dans Webflow.
+@media (max-width: 479px) {
+  :has(> .btn-split + .btn) {
+    flex-direction: column;
+    align-items: stretch;
+    // Le groupe lui-même prend toute la largeur (bloc final centré dans Webflow).
+    align-self: stretch;
+    width: 100%;
+
+    > .btn-split,
+    > .btn {
+      width: 100%;
+    }
+
+    > .btn-split .btn-split-label,
+    > .btn {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+}

@@ -1,0 +1,58 @@
+// Bouton de variante (components/variant-switch.js) : pastille flottante en bas à
+// gauche, deux options « V1 » / « V2 », l'option active en bleu nuit.
+.variant-switch {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 2147483000; // au-dessus du bandeau cookies (aussi en bas à gauche)
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 46, 0.14);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.variant-switch-option {
+  min-width: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #00002e;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background: #f1f1f5;
+  }
+
+  &[aria-pressed="true"] {
+    background: #00002e;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #3b5bff;
+    outline-offset: 2px;
+  }
+}
+
+// Variante 2 : pas de pastille photo dans les titres (accueil, hub des missions).
+.is-variant-2 {
+  .hero-pastille,
+  .hub-pastille {
+    display: none !important;
+  }
+}
+
+// Variante 2 : chevrons en SVG d'origine (components/chevron-3d.js), pas de 3D.
+.chevron-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

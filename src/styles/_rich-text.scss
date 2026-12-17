@@ -15,7 +15,7 @@
     position: relative;
     margin: 0;
     padding: $pad 0 $pad 32px;
-    border-top: 1px solid var(--_thème---border-default, #e4e4ec);
+    border-top: 1px solid var(--_thème---border-default, #dbdbe5);
     font-size: $size;
     line-height: $line;
 
@@ -24,7 +24,7 @@
       position: absolute;
       left: 0;
       top: $pad;
-      color: var(--_thème---text-tertiary, #9a9aae);
+      color: var(--_thème---text-tertiary, #b7b7bf);
     }
   }
 }
@@ -34,6 +34,27 @@
 
   p {
     margin: 0 0 12px;
+  }
+}
+
+// Liens dans le texte (pages légales et corps des articles) : couleur du texte,
+// soulignés d'un filet gris un peu détaché ; bleus au survol. Seulement les liens
+// des paragraphes, listes et citations (pas les boutons ni les cartes des shortcodes).
+[data-legal] [data-toc-section] a,
+[data-res-body] :is(p, li, blockquote) a:not(.btn, .btn-split, .link-arrow) {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--_thème---border-strong);
+  text-underline-offset: 0.3em;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--_thème---text-accent);
+    text-decoration-color: currentColor;
   }
 }
 
@@ -55,9 +76,10 @@
     color: var(--_thème---text-primary, #00002e);
   }
 
+  // Intertitre : même échelle que les études de cas et les mentions légales (text-h2).
   h2 {
-    font-size: 32px;
-    line-height: 40px;
+    font-size: var(--_typographie---text-h2, 2rem);
+    line-height: 1.11;
     letter-spacing: -0.02em;
   }
 
@@ -74,7 +96,7 @@
   ul,
   ol {
     margin: 8px 0 32px;
-    border-bottom: 1px solid var(--_thème---border-default, #e4e4ec);
+    border-bottom: 1px solid var(--_thème---border-default, #dbdbe5);
   }
 
   blockquote {
@@ -91,8 +113,6 @@
   @media (max-width: 767px) {
     h2 {
       margin-top: 40px;
-      font-size: 26px;
-      line-height: 32px;
     }
 
     blockquote {

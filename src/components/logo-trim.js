@@ -13,7 +13,7 @@
 //   data-logo-max-h="44"       hauteur maximale en px (44 par défaut)
 //   data-logo-max-w="170"      largeur maximale en px (170 par défaut)
 // ÉTAT : .is-logo-wait (masqué le temps du calcul), retiré ensuite.
-// ÉVÉNEMENT : "inskip:logo-trim" (remonte) quand un logo a changé de taille ;
+// ÉVÉNEMENT : "inskip:logo-trim" (remonte) quand un logo est prêt (recadré ou non) ;
 // marquee.js s'en sert pour recalculer sa boucle.
 // Si la lecture échoue (CORS, image absente) : le logo reste tel quel.
 
@@ -87,7 +87,6 @@ async function trim(el) {
   el.style.width = `${Math.round(height * ratio)}px`;
   el.style.maxWidth = "none";
   el.style.marginLeft = "0";
-  el.dispatchEvent(new CustomEvent("inskip:logo-trim", { bubbles: true }));
 }
 
 export function initLogoTrim(root = document) {
@@ -96,12 +95,32 @@ export function initLogoTrim(root = document) {
 
   logos.forEach((el) => {
     el.classList.add("is-logo-wait");
-    const done = () => el.classList.remove("is-logo-wait");
-    const run = () => trim(el).catch(() => {}).finally(done);
+    // Petits fichiers : chargés tout de suite. En « lazy », un logo hors de sa bande
+    // (masquée par overflow) ne se chargeait jamais et restait caché, copies comprises.
+    if (el.loading === "lazy") el.loading = "eager";
+
+    // Fin du recadrage, réussi ou non : le logo réapparaît et l'événement prévient
+    // le marquee de refaire ses copies (sinon des copies faites pendant l'attente
+    // restent cachées). Filet : au plus tard 4 s après, même si rien n'a répondu.
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      el.classList.remove("is-logo-wait");
+      el.dispatchEvent(new CustomEvent("inskip:logo-trim", { bubbles: true }));
+    };
+    const fallback = setTimeout(finish, 4000);
+    const run = () =>
+      trim(el)
+        .catch(() => {})
+        .finally(() => {
+          clearTimeout(fallback);
+          finish();
+        });
     if (el.complete && el.naturalWidth) run();
     else {
       el.addEventListener("load", run, { once: true });
-      el.addEventListener("error", done, { once: true });
+      el.addEventListener("error", finish, { once: true });
     }
   });
 }

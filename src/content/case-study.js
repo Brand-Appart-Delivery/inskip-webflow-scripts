@@ -4,7 +4,7 @@
 //   - les actions (liste à puces) deviennent des cartes numérotées 01, 02… ;
 //   - le contexte : 1er paragraphe en grand (animé), la suite en plus petit ;
 //   - les blocs de résultats vides sont masqués, avec leur lien du sommaire ;
-//   - les sections facultatives (citation, galerie, équipe) vides sont masquées ;
+//   - les sections facultatives (citation, équipe) vides sont masquées ;
 //   - la bande de chiffres clés sur l'image ne garde que les chiffres de l'accueil.
 //
 // STRUCTURE (attributs à poser dans Webflow) :
@@ -96,7 +96,7 @@ function hideEmptyBlocks(root) {
   });
 }
 
-// Sections facultatives (citation, galerie, équipe).
+// Sections facultatives (citation, équipe ; la galerie n'existe plus dans le CMS).
 function hideEmptySections(root) {
   root.querySelectorAll("[data-cas-optional]").forEach((section) => {
     const list = section.querySelector(".w-dyn-list");

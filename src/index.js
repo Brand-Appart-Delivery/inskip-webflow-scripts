@@ -28,12 +28,15 @@ import { initSteppers } from "./components/stepper.js";
 import { initFilters } from "./components/filters.js";
 import { initMore } from "./components/more.js";
 import { initSliders } from "./components/slider.js";
+import { initSectionCtas } from "./components/section-cta.js";
 import { initMarquees } from "./components/marquee.js";
 import { initOfficeLists } from "./components/office-list.js";
 import { initLogoTrim } from "./components/logo-trim.js";
+import { initLogoCycles } from "./components/logo-cycle.js";
 import { initMemberPanel } from "./components/member-panel.js";
-import { initBureauTeam } from "./components/bureau-team.js";
+import { initMemberLinks } from "./components/member-link.js";
 import { initBureauLinks } from "./components/bureau-links.js";
+import { initBookingLinks } from "./components/booking-link.js";
 import { initTeamSphere } from "./components/team-sphere.js";
 import { initChevron3d } from "./components/chevron-3d.js";
 import { initShare } from "./components/share.js";
@@ -49,6 +52,7 @@ import { initMemberReveal } from "./animations/member-reveal.js";
 import { initLinkReveal } from "./animations/link-reveal.js";
 import { initParallax } from "./animations/parallax.js";
 import { initOfficeMaps } from "./animations/office-map.js";
+import { initHoverScale } from "./animations/hover-scale.js";
 import { initLineDraw } from "./animations/line-draw.js";
 import { initMissionHub } from "./sections/mission-hub.js";
 import { initHeaderTheme } from "./components/header-theme.js";
@@ -61,6 +65,11 @@ import { initLangSwitch } from "./components/lang-switch.js";
 import { initSchema } from "./schema/page-schema.js";
 import { initCookies } from "./components/cookies.js";
 import { initTouchHover } from "./utils/touch-hover.js";
+import { applyVariantClass } from "./utils/variant.js";
+import { initVariantSwitch } from "./components/variant-switch.js";
+
+// Variante d'affichage (1 par défaut, 2 en test) : classe sur <html> avant tout.
+applyVariantClass();
 
 // Bandeau cookies le plus tôt possible : mode consentement Google « refusé »
 // avant tout traceur, puis tarteaucitron (components/cookies.js).
@@ -73,6 +82,8 @@ onReady(() => {
   initJsAttrs();
   // Chevrons 3D de fond : tôt, pour que celui du hero arrive au plus vite.
   initChevron3d();
+  // Bouton de variante (staging et dev seulement).
+  initVariantSwitch();
   // Options de formulaire venues du CMS : avant la traduction EN et le menu personnalisé.
   initSelectSources();
   // Champs pré-remplis depuis l'URL (?bureau=paris) : après les options du CMS.
@@ -93,6 +104,10 @@ onReady(() => {
   initTabOffers();
   initTocs();
 
+  // Mobile : bouton d'en-tête de section placé après sa liste (avant les animations,
+  // qui mesurent la mise en page).
+  initSectionCtas();
+
   // Composants
   initHeaderMenu();
   initSiteSearch();
@@ -108,9 +123,11 @@ onReady(() => {
   initMarquees();
   initOfficeLists();
   initLogoTrim();
+  initLogoCycles();
   initMemberPanel();
-  initBureauTeam();
+  initMemberLinks();
   initBureauLinks();
+  initBookingLinks();
   initShare();
   initJobs();
   initSelects();
@@ -130,6 +147,7 @@ onReady(() => {
   initLinkReveal();
   initParallax();
   initOfficeMaps();
+  initHoverScale();
   initLineDraw();
 
   // Données structurées (lit le contenu final, FAQ comprises)

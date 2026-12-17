@@ -1,0 +1,66 @@
+// src/styles/_stepper.scss — étapes numérotées (components/stepper.js).
+
+// La ligne de chaque étape porte un remplissage (.stepper-progress) : sans avance
+// automatique, il est plein sur l'étape ouverte (comme le combo Webflow -track.is-active).
+.has-stepper-progress {
+  position: relative;
+  overflow: hidden;
+}
+
+.stepper-progress {
+  position: absolute;
+  inset: 0;
+  background-color: var(--_thème---text-primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.is-active > .stepper-progress {
+  transform: none;
+}
+
+// Avance automatique : la ligne active reste grise et se remplit sur la durée de l'étape ;
+// à la fin du remplissage, stepper.js ouvre l'étape suivante.
+@keyframes stepper-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+[data-stepper].is-autoplay {
+  .has-stepper-progress.is-active {
+    background-color: var(--_thème---border-default);
+  }
+
+  .has-stepper-progress.is-active > .stepper-progress {
+    animation: stepper-progress var(--stepper-duration, 7s) linear both;
+  }
+
+  // Même sélecteur que l'animation (sinon son raccourci remet l'état à « running »).
+  &.is-paused .has-stepper-progress.is-active > .stepper-progress {
+    animation-play-state: paused;
+  }
+}
+
+// Rangée jusqu'aux bords de l'écran (pas coupée au bord du conteneur) ; la 1re étape
+// reste alignée sur la grille. Même principe que [data-slider-bleed].
+// Pas de défilement libre (overflow masqué) : un geste horizontal change d'étape et le
+// script fait glisser la rangée. pan-y : le doigt fait toujours défiler la page en
+// hauteur, le glisser horizontal revient au script.
+[data-stepper] {
+  overflow-x: hidden;
+  touch-action: pan-y;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding-left: calc(50vw - 50%);
+  padding-right: calc(50vw - 50%);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

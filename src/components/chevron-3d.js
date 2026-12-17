@@ -5,6 +5,10 @@
 //   Webflow (l'ancien SVG est sauvegardé dans webflow/chevron-svg-fallback.html).
 //   S'il reste un SVG dans le bloc, il est caché (CSS) : jamais de repli affiché.
 //   Le bloc peut aussi porter data-parallax : la parallaxe déplace le bloc, la 3D suit.
+// Variante 2 (utils/variant.js) : pas de 3D, le SVG d'origine (tracé et dégradés
+//   blancs du chevron de l'accueil) est posé dans le bloc à la place.
+// OPTION : data-chevron-3d-intensity="2.5" : chevron plus marqué (1 par défaut),
+//   utile sur fond clair où le blanc translucide se voit peu.
 //
 // Rendu : volume discret, dans l'esprit du SVG d'origine (sans reflet ni effet verre) :
 //   - face avant translucide comme le SVG, mais on ne voit pas l'arrière à travers
@@ -15,10 +19,16 @@
 // WebGL direct, sans Three.js : rien à télécharger, le chevron s'affiche à la première
 //   image après le chargement de main.js.
 // Mouvement : léger balancement continu et petite rotation au scroll, aucune
-//   interaction. Un chevron visible au chargement entre depuis le bord de la page
-//   le plus proche (glissement, sans fondu). Statique et sans entrée si mouvement réduit.
+//   interaction. Un chevron visible au chargement pivote de 45° vers sa pose en
+//   glissant un peu depuis son côté, avec un départ et une arrivée doux (sans fondu).
+//   Statique et sans entrée si mouvement réduit.
+// Écran tactile (mobile, tablette) : rendu allégé pour un scroll fluide. Définition
+//   plafonnée à 1,5, 30 images/s, pas de rotation au scroll, et rien n'est redessiné
+//   pendant le défilement : la page glisse sans attendre le WebGL.
 
 import { prefersReducedMotion } from "../utils/motion.js";
+import { isVariant2 } from "../utils/variant.js";
+import { hasFinePointer } from "../utils/env.js";
 
 // Tracé du chevron (viewBox 0 0 356.3 446) : grand chevron + petit triangle à gauche
 const CHEVRON_D =
@@ -31,8 +41,35 @@ const FOV = 30;
 const DEPTH = 0.16; // épaisseur, en part de la hauteur du chevron
 const LINE = 1; // épaisseur des contours, en px CSS
 const CURVE_SEGMENTS = 18; // points par arrondi
-const ENTER_MS = 1600; // durée de l'entrée depuis le bord de la page
-const ENTER_YAW = 0.5; // rotation en plus au début de l'entrée (radians)
+const ENTER_MS = 2800; // durée de l'entrée
+const ENTER_DELAY = 100; // ms : démarre avec les mots du titre
+const ENTER_SHIFT = 120; // px de glissement, depuis le côté du chevron
+// Rotation à l'entrée : 45° (π / 4), dans le sens opposé à sa pose, jusqu'à sa pose.
+const ENTER_YAW = Math.PI / 4;
+const LITE_FPS = 30; // écran tactile : images par seconde du balancement
+const SCROLL_IDLE = 180; // ms sans scroll avant de redessiner (écran tactile)
+
+// Courbe douce : départ progressif (pas d'à-coup sur un si grand objet), longue
+// arrivée en douceur. Même famille que $ease-hero des titres, départ plus lent.
+function bezier(x1, y1, x2, y2) {
+  const a = (p1, p2) => 1 - 3 * p2 + 3 * p1;
+  const b = (p1, p2) => 3 * p2 - 6 * p1;
+  const c = (p1) => 3 * p1;
+  const at = (t, p1, p2) => ((a(p1, p2) * t + b(p1, p2)) * t + c(p1)) * t;
+  const slope = (t, p1, p2) => 3 * a(p1, p2) * t * t + 2 * b(p1, p2) * t + c(p1);
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 6; i++) {
+      const d = slope(t, x1, x2);
+      if (Math.abs(d) < 1e-6) break;
+      t -= (at(t, x1, x2) - x) / d;
+    }
+    return at(Math.min(1, Math.max(0, t)), y1, y2);
+  };
+}
+const easeEnter = bezier(0.35, 0, 0.1, 1);
 
 // ---------- Forme ----------
 
@@ -223,6 +260,11 @@ function buildShape() {
 // Fondu vertical commun : plein en haut, presque rien en bas (comme les dégradés du SVG).
 const FADE_GLSL = `
   uniform float uMinY; uniform float uMaxY; uniform float uMinZ; uniform float uMaxZ;
+  uniform float uGain; // intensité (data-chevron-3d-intensity)
+  uniform vec2 uView; // taille du canvas en pixels
+  // Fondu vers le bas du canvas (ancien mask-image CSS, plus coûteux sur mobile) :
+  // plein jusqu'à 42 % de la hauteur, transparent à 86 %.
+  float maskY() { float f = 1.0 - gl_FragCoord.y / uView.y; return clamp((0.86 - f) / 0.44, 0.0, 1.0); }
   float fadeY(float y) { return mix(0.12, 1.0, smoothstep(0.0, 0.95, clamp((y - uMinY) / (uMaxY - uMinY), 0.0, 1.0))); }
   float depthZ(float z) { return clamp((z - uMinZ) / (uMaxZ - uMinZ), 0.0, 1.0); }
 `;
@@ -259,7 +301,7 @@ const FILL_FS = HEAD + FADE_GLSL + `
       float tone = 0.09 + 0.15 * smoothstep(-0.4, 0.9, d);
       a = tone * smoothstep(0.0, 1.0, depthZ(vOP.z));
     }
-    gl_FragColor = vec4(1.0, 1.0, 1.0, a * fadeY(vOP.y));
+    gl_FragColor = vec4(1.0, 1.0, 1.0, min(1.0, a * fadeY(vOP.y) * uGain) * maskY());
   }`;
 
 // 3. contours : rubans élargis à l'écran, en pixels
@@ -287,8 +329,8 @@ const EDGE_FS = HEAD + FADE_GLSL + `
   varying vec3 vOP;
   void main() {
     float z = depthZ(vOP.z); // 1 = arête avant, 0 = arête arrière
-    float a = 0.3 * pow(z, 1.5) * fadeY(vOP.y);
-    gl_FragColor = vec4(1.0, 1.0, 1.0, a);
+    float a = 0.3 * pow(z, 1.5) * fadeY(vOP.y) * uGain;
+    gl_FragColor = vec4(1.0, 1.0, 1.0, min(1.0, a) * maskY());
   }`;
 
 // ---------- WebGL ----------
@@ -401,7 +443,12 @@ function start(host, stage, canvas, enter) {
   const edgeIndex = buffer(gl, shape.edges.index, gl.ELEMENT_ARRAY_BUFFER);
   const edgeCount = shape.edges.index.length;
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Intensité : 1 par défaut (fond sombre) ; plus fort sur fond clair (ex. bento lime)
+  const gain = Math.max(0, parseFloat(host.getAttribute("data-chevron-3d-intensity")) || 1);
+  // Écran tactile : définition plafonnée à 1,5 (iPhone = 3), le canvas reste net
+  // vu le flou du chevron et coûte deux fois moins à dessiner.
+  const lite = !hasFinePointer();
+  const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
   let proj = perspective(FOV, 1, 0.1, 20);
   let camZ = 5;
   let res = [1, 1];
@@ -415,6 +462,8 @@ function start(host, stage, canvas, enter) {
       gl.uniform1f(prog.u.uMaxY, box.maxY);
       gl.uniform1f(prog.u.uMinZ, box.minZ);
       gl.uniform1f(prog.u.uMaxZ, box.maxZ);
+      gl.uniform1f(prog.u.uGain, gain);
+      gl.uniform2f(prog.u.uView, res[0], res[1]);
     }
   }
 
@@ -470,15 +519,19 @@ function start(host, stage, canvas, enter) {
     gl.disable(gl.STENCIL_TEST);
   }
 
-  // Sens de la pose selon le côté (chevron à droite de l'écran : tourné vers la gauche)
-  const r = host.getBoundingClientRect();
-  const side = r.left + r.width / 2 > window.innerWidth / 2 ? 1 : -1;
+  // Sens de la pose selon le côté (chevron à droite de l'écran : tourné vers la gauche).
+  // Tout le mouvement (pose, balancement, scroll, entrée) est inversé d'un côté à l'autre.
+  const getSide = () => {
+    const r = host.getBoundingClientRect();
+    return r.left + r.width / 2 > window.innerWidth / 2 ? 1 : -1;
+  };
+  let side = getSide();
 
   let t = Math.random() * 10;
   let scrollYaw = 0;
   let enterYaw = 0;
   const pose = () =>
-    render(0.09 + Math.sin(t * 0.29) * 0.03, side * (0.44 + Math.sin(t * 0.21) * 0.06) + scrollYaw + enterYaw);
+    render(0.09 + Math.sin(t * 0.29) * 0.03, side * (0.44 + Math.sin(t * 0.21) * 0.06 + scrollYaw) + enterYaw);
 
   // Le chevron occupe exactement le bloc d'origine, au centre du canvas agrandi
   const ratio = VIEWBOX[2] / VIEWBOX[3];
@@ -486,6 +539,7 @@ function start(host, stage, canvas, enter) {
     const w = host.offsetWidth * (1 + 2 * PAD);
     const h = host.offsetHeight * (1 + 2 * PAD);
     if (!w || !h) return;
+    side = getSide(); // le bloc peut changer de côté selon le breakpoint
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     res = [canvas.width, canvas.height];
@@ -494,8 +548,12 @@ function start(host, stage, canvas, enter) {
     const shapeH = Math.min(1, host.offsetWidth / host.offsetHeight / ratio);
     const visibleH = (1 + 2 * PAD) / shapeH;
     camZ = visibleH / 2 / Math.tan((FOV / 2) * (Math.PI / 180));
-    if (reduced) pose(); // statique : on ne redessine qu'au redimensionnement
+    // statique, ou canvas vidé par le redimensionnement : on redessine tout de suite
+    // (pas au tout premier appel, l'entrée n'est pas encore en place)
+    if (reduced || sized) pose();
+    sized = true;
   }
+  let sized = false;
   resize();
   new ResizeObserver(resize).observe(host);
 
@@ -505,39 +563,51 @@ function start(host, stage, canvas, enter) {
     return;
   }
 
-  // Entrée : le chevron part hors de la page, du côté le plus proche, et glisse à sa
-  // place en tournant un peu. Placé dehors avant sa première image : aucun flash.
-  let enterFrom = 0;
+  // Entrée : tourné de 45° avant sa première image (aucun flash), décalé
+  // vers son côté ; il pivote vers sa pose et glisse à sa place.
+  let entering = false;
   let enterStart = 0;
+  const setEnter = (p) => {
+    const e = easeEnter(p);
+    stage.style.transform = p < 1 ? `translate3d(${side * ENTER_SHIFT * (1 - e)}px, 0, 0)` : "";
+    enterYaw = -side * ENTER_YAW * (1 - e);
+  };
   if (enter) {
-    const extra = r.width * PAD + 40; // le canvas dépasse du bloc
-    enterFrom = side < 0 ? -(r.right + extra) : window.innerWidth - r.left + extra;
-    stage.style.transform = `translate3d(${enterFrom}px, 0, 0)`;
-    enterYaw = side * ENTER_YAW;
+    entering = true;
+    setEnter(0);
   }
 
   let visible = true;
   new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(host);
 
+  // Écran tactile : heure du dernier scroll, pour ne pas redessiner pendant le geste.
+  let lastScroll = -Infinity;
+  if (lite) window.addEventListener("scroll", () => { lastScroll = performance.now(); }, { passive: true });
+
   let last = performance.now();
+  let lastDraw = -Infinity;
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    if (enterFrom) {
-      if (!enterStart) enterStart = now;
-      const p = Math.min(1, (now - enterStart) / ENTER_MS);
-      const e = 1 - Math.pow(1 - p, 4); // départ vif, arrivée en douceur
-      stage.style.transform = p < 1 ? `translate3d(${enterFrom * (1 - e)}px, 0, 0)` : "";
-      enterYaw = side * ENTER_YAW * (1 - e);
-      if (p >= 1) enterFrom = 0;
+    if (entering) {
+      if (!enterStart) enterStart = now + ENTER_DELAY;
+      const p = Math.min(1, Math.max(0, (now - enterStart) / ENTER_MS));
+      setEnter(p);
+      if (p >= 1) entering = false;
     }
     if (visible && !document.hidden) {
       t += dt;
-      // le chevron pivote un peu au fil du scroll (position du bloc dans l'écran)
-      const hr = host.getBoundingClientRect();
-      const p = (hr.top + hr.height / 2 - window.innerHeight / 2) / window.innerHeight;
-      scrollYaw += (p * 0.18 - scrollYaw) * Math.min(1, dt * 4);
-      pose();
+      if (!lite) {
+        // le chevron pivote un peu au fil du scroll (position du bloc dans l'écran)
+        const hr = host.getBoundingClientRect();
+        const p = (hr.top + hr.height / 2 - window.innerHeight / 2) / window.innerHeight;
+        scrollYaw += (p * 0.18 - scrollYaw) * Math.min(1, dt * 4);
+        pose();
+      } else if (entering || (now - lastScroll > SCROLL_IDLE && now - lastDraw >= 1000 / LITE_FPS - 2)) {
+        // tactile : l'entrée est toujours dessinée ; ensuite 30 images/s, hors scroll
+        lastDraw = now;
+        pose();
+      }
     }
     requestAnimationFrame(frame);
   }
@@ -545,8 +615,27 @@ function start(host, stage, canvas, enter) {
   frame(last);
 }
 
+// Variante 2 : chevron en SVG d'origine (ids de dégradés propres à chaque bloc).
+let svgCount = 0;
+function insertSvg(host) {
+  if (host.querySelector(".chevron-svg")) return;
+  const id = `chevron-svg-${(svgCount += 1)}`;
+  const [, , w, h] = VIEWBOX;
+  host.insertAdjacentHTML(
+    "beforeend",
+    `<svg class="chevron-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">` +
+      `<path d="${CHEVRON_D}" fill="url(#${id}-f)" fill-opacity="0.1" stroke="url(#${id}-s)"/>` +
+      `<defs><linearGradient id="${id}-f" gradientUnits="userSpaceOnUse" x1="178.15" y1="0.5" x2="178.15" y2="445.5">` +
+      `<stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0.2"/></linearGradient>` +
+      `<linearGradient id="${id}-s" gradientUnits="userSpaceOnUse" x1="178.15" y1="445.5" x2="178.15" y2="0.5">` +
+      `<stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.2"/></linearGradient></defs></svg>`,
+  );
+}
+
 export function initChevron3d(root = document) {
+  const v2 = isVariant2();
   root.querySelectorAll("[data-chevron-3d]").forEach((host) => {
-    if (!host.querySelector(".chevron-3d-stage")) setupHost(host);
+    if (v2) insertSvg(host);
+    else if (!host.querySelector(".chevron-3d-stage")) setupHost(host);
   });
 }

@@ -12,6 +12,7 @@
 //     a[data-equipe-linkedin]       lien LinkedIn
 //     [data-equipe-tag]             pastilles d'expertise (liste imbriquée « Expertises »)
 // Les pages membres ne sont pas publiées : tout est lu sur la page Équipe.
+// Ailleurs (bureaux, articles), member-link.js prépare les blocs puis appelle ce module.
 // Le panneau est créé par le script (styles : _member-panel.scss).
 // ÉTAT : .is-open sur [data-member-panel] ; html.is-member-open pendant l'ouverture ;
 // .has-visual sur le panneau quand le visuel large est affiché.
@@ -56,7 +57,8 @@ function cardData(card) {
   return {
     slug: card.getAttribute("data-equipe-slug") || "",
     name: text(name),
-    role: text(role),
+    // Rôle recopié de la page Équipe (member-link.js), sinon celui de la carte.
+    role: card.getAttribute("data-equipe-role-text") || text(role),
     photo: img?.currentSrc || img?.src || "",
   };
 }
@@ -195,7 +197,8 @@ export function initMemberPanel(root = document) {
 
   // ---------- Barre de défilement du site (la barre native est masquée) ----------
   // Fine barre sur le bord droit de la zone qui défile ; le curseur se fait glisser.
-  // ÉTAT : .is-scrollable sur la barre quand le contenu dépasse, .is-dragging pendant le glisser.
+  // ÉTAT : .is-scrollable sur la barre quand le contenu dépasse, .is-active pendant le
+  // défilement, .is-dragging pendant le glisser.
   function updateBar() {
     const { scrollTop, scrollHeight, clientHeight, offsetTop } = el.body;
     const scrollable = scrollHeight > clientHeight + 1;
@@ -209,7 +212,19 @@ export function initMemberPanel(root = document) {
     el.thumb.style.transform = `translateY(${top}px)`;
   }
 
-  el.body.addEventListener("scroll", () => requestAnimationFrame(updateBar), { passive: true });
+  // La barre n'apparaît que pendant le défilement (puis s'efface 1 s après), au
+  // survol de sa zone ou pendant le glisser : jamais affichée au repos.
+  let barTimer = 0;
+  el.body.addEventListener(
+    "scroll",
+    () => {
+      requestAnimationFrame(updateBar);
+      el.bar.classList.add("is-active");
+      clearTimeout(barTimer);
+      barTimer = setTimeout(() => el.bar.classList.remove("is-active"), 1000);
+    },
+    { passive: true },
+  );
   if (typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(updateBar);
     ro.observe(el.body);
@@ -247,7 +262,17 @@ export function initMemberPanel(root = document) {
   });
 
   // Cartes visibles (filtre par bureau appliqué), dans l'ordre de la grille.
-  const visibleCards = () => cards().filter((c) => !c.closest(".is-filtered-out"));
+  // Une seule fois par membre (sur un bureau, la même personne est dans l'équipe et
+  // dans les contacts ; dans un article, l'auteur est en haut et en bas).
+  const visibleCards = () => {
+    const seen = new Set();
+    return cards().filter((c) => {
+      const slug = c.getAttribute("data-equipe-slug");
+      if (c.closest(".is-filtered-out") || seen.has(slug)) return false;
+      seen.add(slug);
+      return true;
+    });
+  };
 
   function setNav(button, card) {
     button.hidden = !card;
@@ -314,7 +339,7 @@ export function initMemberPanel(root = document) {
     el.linkedin.hidden = !data.linkedin;
 
     const list = visibleCards();
-    const i = list.indexOf(card);
+    const i = list.findIndex((c) => c.getAttribute("data-equipe-slug") === base.slug);
     setNav(el.prev, i > 0 ? list[i - 1] : null);
     setNav(el.next, i >= 0 && i < list.length - 1 ? list[i + 1] : null);
 
@@ -352,23 +377,32 @@ export function initMemberPanel(root = document) {
     opener?.focus({ preventScroll: true });
   }
 
+  // Lien propre à la carte (« Écrire », « LinkedIn ») : il garde son action.
+  const innerLink = (target, card) => {
+    const link = target.closest("a[href]");
+    return link && link !== card && card.contains(link);
+  };
+
   // Clic sur une carte : toujours le panneau, jamais une autre page ni un onglet.
   root.addEventListener("click", (e) => {
     const card = e.target.closest("[data-equipe-member][data-equipe-slug]");
-    if (!card) return;
+    if (!card || innerLink(e.target, card)) return;
     e.preventDefault();
     open(card);
   });
 
   // Clic molette : pas d'ouverture dans un nouvel onglet.
   root.addEventListener("auxclick", (e) => {
-    if (e.target.closest("[data-equipe-member][data-equipe-slug]")) e.preventDefault();
+    const card = e.target.closest("[data-equipe-member][data-equipe-slug]");
+    if (card && !innerLink(e.target, card)) e.preventDefault();
   });
 
-  // Espace sur une carte (role="button") : ouvre aussi le panneau.
+  // Espace sur une carte (role="button") : ouvre aussi le panneau. Entrée aussi quand
+  // la carte n'est pas un lien (ligne contact, auteur d'article).
   root.addEventListener("keydown", (e) => {
-    const card = e.key === " " && e.target.closest("[data-equipe-member][data-equipe-slug]");
-    if (!card) return;
+    const card = e.target.closest("[data-equipe-member][data-equipe-slug]");
+    if (!card || e.target !== card) return;
+    if (e.key !== " " && !(e.key === "Enter" && card.tagName !== "A")) return;
     e.preventDefault();
     open(card);
   });

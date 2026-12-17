@@ -11,7 +11,7 @@
     display: flex;
     border-radius: 6px;
     color: var(--_thème---text-secondary);
-    transition: color 0.25s ease, background-color 0.25s ease;
+    transition: color 0.2s ease, background-color 0.2s ease;
 
     &:hover {
       color: var(--_thème---text-primary);
@@ -19,7 +19,7 @@
 
     &.is-active {
       color: var(--_thème---text-primary);
-      background-color: color-mix(in srgb, var(--_thème---text-primary) 5%, transparent);
+      background-color: var(--_thème---bg-subtle);
     }
   }
 
@@ -34,10 +34,11 @@
     padding-top: clamp(1.75rem, 1.5rem + 0.8vw, 2.5rem);
     border-top: 1px solid var(--_thème---border-subtle);
 
+    // Intertitre : même échelle que les articles et les études de cas (text-h2).
     > h2 {
       margin-bottom: 4px;
-      font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
-      line-height: 1.2;
+      font-size: var(--_typographie---text-h2, 2rem);
+      line-height: 1.11;
       letter-spacing: -0.02em;
     }
 
@@ -55,19 +56,5 @@
     }
   }
 
-  // ---------- Liens dans le texte ----------
-  // Couleur du texte, soulignés d'un filet gris un peu détaché ; bleus au survol.
-  [data-toc-section] a {
-    color: inherit;
-    text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: var(--_thème---border-strong);
-    text-underline-offset: 0.3em;
-    transition: color 0.25s ease, text-decoration-color 0.25s ease;
-
-    &:hover {
-      color: var(--_thème---text-accent);
-      text-decoration-color: currentColor;
-    }
-  }
+  // Liens dans le texte : règle commune avec les articles (_rich-text.scss).
 }

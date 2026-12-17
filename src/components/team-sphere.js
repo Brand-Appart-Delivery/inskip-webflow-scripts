@@ -1,25 +1,31 @@
-// src/components/team-sphere.js — portraits de l'équipe sur une sphère 3D qui tourne.
+// src/components/team-sphere.js — portraits de l'équipe sur une sphère 3D qui tourne
+// (variante 1) ou en deux bandes qui défilent en sens opposés (variante 2, marquee.js).
 //
-// En place : carte newsletter des pages Ressources et Clients (bloc .blog-news-mosaic).
+// En place : composant « Section newsletter » (bloc .blog-news-mosaic).
 //
 // STRUCTURE (attributs à poser dans Webflow) :
 //   [data-team-sphere]                 bloc qui reçoit la scène (taille fixée en Webflow,
 //                                      ex. aspect-ratio). Photos lues dans ses propres <img> :
 //                                      une liste CMS Membres (image = champ Photo), masquée
 //                                      en CSS. Sans <img>, lues sur les cartes
-//                                      [data-equipe-member] de la page.
+//                                      [data-equipe-member] de la page. Moins de 6 photos
+//                                      (pages où Webflow refuse une liste CMS de plus) :
+//                                      lues sur la page /equipe, chargée à l'approche du bloc.
 // OPTIONS :
 //   data-team-sphere-tiles="56"        nombre minimum de vignettes (photos répétées si besoin)
 //   data-team-sphere-size="0.86"       diamètre en part de la hauteur du bloc
 //   data-team-sphere-x="0.5"           centre de la sphère, en part de la largeur du bloc
 //   data-team-sphere-y="0.5"           centre de la sphère, en part de la hauteur
-//   Carte newsletter : size 1.45, x 0.28, y 0.8, tiles 110 → grande sphère en bas à
+//   Carte newsletter : size 1.45, x 0.28, y 0.8, tiles 220 (11 rangées) → grande sphère en bas à
 //   gauche, coupée par la carte, on en voit le quart haut-droit.
+//   data-team-sphere-speed="30"        variante 2 : vitesse des bandes en px/s
 //
 // Purement décorative : elle tourne seule, sans aucune interaction.
 // Three.js est chargé à la demande depuis jsDelivr : rien dans le bundle.
 
 import { prefersReducedMotion } from "../utils/motion.js";
+import { isVariant2 } from "../utils/variant.js";
+import { initMarquees } from "./marquee.js";
 
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";
 // import() natif : esbuild (cible es2018) ne doit pas le transformer.
@@ -31,17 +37,51 @@ const AUTO_SPEED = 0.12; // rad/s, rotation au repos
 const GAP = 0; // espace entre vignettes, en part de leur hauteur (0 = bord à bord)
 const RADIUS = 0; // arrondi des coins, en part de leur hauteur (0 = coins vifs)
 
-// Photos à poser (une fois chacune) : celles du bloc, sinon les cartes de la page.
-function readPhotos(host) {
-  const own = [...host.querySelectorAll("img")];
-  const imgs = own.length ? own : [...document.querySelectorAll("[data-equipe-member][data-equipe-slug] img:first-of-type")];
+const MEMBER_IMG = "[data-equipe-member][data-equipe-slug] img:first-of-type";
+const TEAM_PAGE = "/equipe";
+const CACHE_KEY = "inskip-team-photos";
+const MIN_PHOTOS = 6;
+
+// Adresses des photos (une fois chacune), membres sans photo exclus.
+function photoSrcs(imgs) {
   const srcs = new Set();
   imgs.forEach((img) => {
     if (img.classList.contains("w-dyn-bind-empty")) return; // membre sans photo
-    const src = img.currentSrc || img.src;
+    const src = img.currentSrc || img.getAttribute("src");
     if (src) srcs.add(src);
   });
-  return [...srcs].map((src) => ({ slug: src, src }));
+  return [...srcs];
+}
+
+// Photos à poser : celles du bloc, sinon les cartes de la page.
+function readPhotos(host) {
+  const own = [...host.querySelectorAll("img")];
+  return photoSrcs(own.length ? own : [...document.querySelectorAll(MEMBER_IMG)]);
+}
+
+// Photos lues sur la page /equipe (une seule requête, gardées le temps de la visite).
+let teamPhotos;
+function fetchTeamPhotos() {
+  if (teamPhotos) return teamPhotos;
+  teamPhotos = (async () => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY));
+      if (Array.isArray(cached) && cached.length >= MIN_PHOTOS) return cached;
+    } catch (e) {
+      // stockage indisponible : on relit la page
+    }
+    const res = await fetch(TEAM_PAGE, { credentials: "same-origin" });
+    if (!res.ok) return [];
+    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    const srcs = photoSrcs([...doc.querySelectorAll(MEMBER_IMG)]);
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify(srcs));
+    } catch (e) {
+      // stockage plein ou bloqué : tant pis
+    }
+    return srcs;
+  })().catch(() => []);
+  return teamPhotos;
 }
 
 // Couleur de fond du bloc (pour fondre les bords de la sphère), sinon bleu nuit.
@@ -135,32 +175,65 @@ export function initTeamSphere(root = document) {
 }
 
 function setupHost(host) {
-  const photos = readPhotos(host);
-  if (photos.length < 6) return;
+  const own = readPhotos(host);
+  // Pas assez de photos sur la page : on prendra celles de /equipe.
+  const getPhotos = own.length >= MIN_PHOTOS ? () => Promise.resolve(own) : fetchTeamPhotos;
+  let stage = null;
 
-  // Scène décorative : masquée aux lecteurs d'écran.
-  host.setAttribute("aria-hidden", "true");
-  const stage = document.createElement("div");
-  stage.className = "team-sphere-stage";
-  const canvas = document.createElement("canvas");
-  stage.append(canvas);
-  host.append(stage);
-
-  // Three.js n'est chargé qu'à l'approche du bloc.
+  // Photos et Three.js ne sont chargés qu'à l'approche du bloc.
   const io = new IntersectionObserver(
     (entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      loadModule(THREE_URL)
-        .then((THREE) => start(THREE, host, stage, canvas, photos))
+      getPhotos()
+        .then((srcs) => {
+          if (srcs.length < MIN_PHOTOS) return;
+          if (isVariant2()) return buildMarquee(host, srcs);
+          return loadModule(THREE_URL).then((THREE) => {
+            // Scène décorative : masquée aux lecteurs d'écran.
+            host.setAttribute("aria-hidden", "true");
+            stage = document.createElement("div");
+            stage.className = "team-sphere-stage";
+            const canvas = document.createElement("canvas");
+            stage.append(canvas);
+            host.append(stage);
+            const photos = srcs.map((src) => ({ slug: src, src }));
+            start(THREE, host, stage, canvas, photos);
+          });
+        })
         .catch((err) => {
           console.warn("[Inskip] sphère équipe :", err);
-          stage.remove();
+          stage?.remove();
         });
     },
     { rootMargin: "400px 0px" }
   );
   io.observe(host);
+}
+
+// Variante 2 : portraits en deux bandes qui défilent en sens opposés (sans Three.js).
+function buildMarquee(host, srcs) {
+  host.setAttribute("aria-hidden", "true");
+  const wrap = document.createElement("div");
+  wrap.className = "team-marquee";
+  wrap.setAttribute("data-marquee", "");
+  wrap.setAttribute("data-marquee-rows", "2");
+  wrap.setAttribute("data-marquee-speed", host.dataset.teamSphereSpeed || "30");
+  const track = document.createElement("div");
+  track.setAttribute("data-marquee-track", "");
+  srcs.forEach((src) => {
+    const item = document.createElement("div");
+    item.className = "team-marquee-item";
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = "";
+    img.decoding = "async";
+    item.append(img);
+    track.append(item);
+  });
+  wrap.append(track);
+  host.append(wrap);
+  initMarquees(host);
 }
 
 function start(THREE, section, stage, canvas, members) {

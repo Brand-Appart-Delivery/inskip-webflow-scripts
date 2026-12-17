@@ -20,6 +20,8 @@
 //       [data-mission="slug-mission"]
 //     [data-mega-detail="slug-mission"]
 //       [data-mega-offers]
+//   Dans une liste CMS, [data-mega-detail] peut rester vide : il reçoit le slug
+//   de l'onglet [data-mega-tab] qui mène à la même page qu'un de ses liens.
 // À lancer AVANT initTabs (les panneaux sont mesurés une fois remplis).
 
 const RULES = [
@@ -44,7 +46,24 @@ const RULES = [
   },
 ];
 
+// Méga-menu en liste CMS : le détail prend le slug de l'onglet qui pointe vers la
+// même page que l'un de ses liens (sinon celui de même rang). Les deux listes
+// peuvent donc avoir des tris différents.
+function fillMegaKeys(root) {
+  root.querySelectorAll("[data-mega-panel]").forEach((panel) => {
+    const tabs = [...panel.querySelectorAll("[data-mega-tab]")];
+    const byHref = new Map(tabs.map((tab) => [tab.getAttribute("href"), tab.getAttribute("data-mega-tab")]));
+    panel.querySelectorAll("[data-mega-detail]").forEach((detail, i) => {
+      if (detail.getAttribute("data-mega-detail")) return;
+      const link = [...detail.querySelectorAll("a[href]")].find((a) => byHref.get(a.getAttribute("href")));
+      const key = link ? byHref.get(link.getAttribute("href")) : tabs[i]?.getAttribute("data-mega-tab");
+      if (key) detail.setAttribute("data-mega-detail", key);
+    });
+  });
+}
+
 export function initTabOffers(root = document) {
+  fillMegaKeys(root);
   RULES.forEach((rule) => {
     root.querySelectorAll(rule.source).forEach((source) => {
       const scope =

@@ -13,6 +13,9 @@
 //                                    (posé aussi par le JS des missions pendant l'animation)
 //   data-header-bg="#00002e"         avec data-header-theme : fond du header en haut de
 //                                    page (ex. hero clair sous une bande sombre)
+//                                    "transparent" : header transparent en haut de page,
+//                                    la section (1re de <main>) remonte sous le header
+//                                    (hero à photo des pages offre, voir _header.scss)
 // ÉTAT : .is-light sur le header (variables de thème claires, voir _header.scss) ;
 // .is-top en haut de page (fond du bloc suivant sous le verre, --header-under).
 // Pas de bascule pendant que le menu mobile est ouvert.

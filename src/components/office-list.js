@@ -18,22 +18,18 @@
 // [data-office-photo] posé par le JS sur la photo de chaque ligne : elle se dévoile
 // de bas en haut avec un léger dézoom quand la ligne devient courante.
 // .is-in sur la carte quand elle entre à l'écran (repères qui apparaissent).
-// .is-static sur une carte sans liste (repères non cliquables).
-// Avec une liste, la première ligne est mise en avant ; survol, focus clavier ou
-// clic sur un repère déplacent l'état, comme dans le prototype.
-// Mobile (< 992 px) : chaque ligne avec photo se replie en « ville + flèche » ; le
-// reste (photo, adresse, coordonnées) est regroupé par le JS dans [data-office-more]
-// et se déplie quand la ligne passe au-dessus de 60 % de l'écran, au scroll
-// (la précédente se replie). En desktop ce bloc est transparent (display: contents).
+// .is-static sur une carte sans liste.
+// Avec une liste, la première ligne est mise en avant ; survol ou focus clavier d'un
+// repère déplacent l'état, comme dans le prototype.
+// Clic (ou Entrée) sur un repère : page du bureau, /bureaux/<slug> (slug de la ligne liée,
+// sinon nom de la ville sans accents). Pas de lien vers le bureau de la page en cours.
+// Mobile (< 992 px) : pas de photo (mise en page Webflow : ville + flèche, adresse,
+// coordonnées), toutes les lignes au même niveau.
 
 import { setState, topLevelItems } from "../utils/state.js";
 import { prefersReducedMotion } from "../utils/motion.js";
-import { getLocale } from "../utils/i18n.js";
-import { onScrollFrame } from "../utils/scroll-loop.js";
+import { getLocale, t } from "../utils/i18n.js";
 
-const MOBILE = window.matchMedia("(max-width: 991px)");
-// Ligne de l'écran (en fraction de hauteur) que le haut d'une ligne doit passer.
-const SCROLL_LINE = 0.6;
 
 const normalize = (str) =>
   (str || "")
@@ -42,6 +38,11 @@ const normalize = (str) =>
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
+
+// Repères d'une carte ; carte géo : ceux du SVG dessiné (l'ancien contenu, invisible,
+// ne garde que sa taille).
+const pinsOf = (map) =>
+  [...map.querySelectorAll(map.getAttribute("data-office-map") === "geo" ? "[data-office-map-svg] [data-office-pin]" : "[data-office-pin]")];
 
 const pinCity = (pin) => normalize(pin.getAttribute("data-office-pin") || pin.textContent);
 
@@ -60,19 +61,34 @@ function linkRow(row) {
   row.setAttribute("href", `${getLocale().prefix}/bureaux/${encodeURIComponent(slug)}`);
 }
 
-// Regroupe ce qui suit la ville (photo, adresse, coordonnées) dans un bloc
-// dépliable ; la ville (1er enfant) et la flèche (dernier) restent en tête.
-function wrapDetails(row) {
-  const img = row.querySelector("img");
-  const middle = [...row.children].slice(1, -1);
-  if (!img || !middle.length || row.querySelector("[data-office-more]")) return;
-  if (img.parentElement !== row) img.parentElement.setAttribute("data-office-photo-box", "");
-  const more = document.createElement("div");
-  more.setAttribute("data-office-more", "");
-  const inner = document.createElement("div");
-  inner.append(...middle);
-  more.append(inner);
-  row.insertBefore(more, row.lastElementChild);
+// Repère cliquable : mène à la page du bureau (lien de la ligne liée, sinon slug
+// tiré du nom de la ville). La carte n'est plus une simple image pour les lecteurs
+// d'écran : chaque repère y devient un lien.
+// name : nom de la ville (par défaut : data-office-pin, sinon le texte du repère).
+export function pinToPage(pin, row, name = pin.getAttribute("data-office-pin") || pin.textContent) {
+  // Déjà relié (la carte géo et la liste passent toutes deux par ici).
+  if (pin.hasAttribute("data-office-pin-link")) return;
+  const city = (name || "").trim();
+  const rowHref = row?.tagName === "A" ? row.getAttribute("href") : "";
+  const slug = normalize(city).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const href = rowHref && rowHref !== "#" ? rowHref : `${getLocale().prefix}/bureaux/${slug}`;
+  if (!slug || new URL(href, location.href).pathname === location.pathname) return;
+
+  const map = pin.closest("[data-office-map]");
+  if (map?.getAttribute("role") === "img") map.setAttribute("role", "group");
+  pin.setAttribute("role", "link");
+  pin.setAttribute("tabindex", "0");
+  pin.setAttribute("aria-label", t("office.pin", { city }));
+  pin.setAttribute("data-office-pin-link", "");
+  const go = (e) => {
+    // Cmd / Ctrl + clic : nouvel onglet, comme un vrai lien.
+    if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
+    else window.location.href = href;
+  };
+  pin.addEventListener("click", go);
+  pin.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") go(e);
+  });
 }
 
 // Repères qui apparaissent quand la carte entre à l'écran.
@@ -97,17 +113,36 @@ function revealMap(map) {
 }
 
 // Carte reliée à une liste : renvoie la fonction qui synchronise les repères.
+// Le repère n'est mis en avant (.is-current) que PENDANT le survol ou le focus de sa
+// ligne ou de lui-même : sync(null) le relâche. La ligne, elle, reste courante
+// (sa photo reste affichée).
 function linkMap(map, rows, setCurrent) {
-  const pins = [...map.querySelectorAll("[data-office-pin]")];
-  const links = new Map();
-  pins.forEach((pin) => {
-    const row = rowForPin(pin, rows);
-    if (!row) return;
-    links.set(row, pin);
-    pin.addEventListener("pointerenter", () => setCurrent(row));
-    pin.addEventListener("click", () => setCurrent(row));
-  });
-  return (row) => pins.forEach((pin) => setState(pin, "is-current", links.get(row) === pin));
+  let pins = [];
+  let links = new Map();
+  let current = null;
+  const sync = (row) => {
+    current = row;
+    pins.forEach((pin) => setState(pin, "is-current", !!row && links.get(row) === pin));
+  };
+  const bind = () => {
+    pins = pinsOf(map);
+    links = new Map();
+    pins.forEach((pin) => {
+      const row = rowForPin(pin, rows);
+      if (!row) return;
+      links.set(row, pin);
+      pin.addEventListener("pointerenter", () => setCurrent(row));
+      pin.addEventListener("focus", () => setCurrent(row));
+      pin.addEventListener("pointerleave", () => sync(null));
+      pin.addEventListener("blur", () => sync(null));
+      pinToPage(pin, row);
+    });
+    if (current) sync(current);
+  };
+  bind();
+  // Carte géo : repères dessinés (ou redessinés au redimensionnement) après coup.
+  map.addEventListener("office-map:drawn", bind);
+  return sync;
 }
 
 // Carte seule : met en avant le bureau indiqué par data-office-current.
@@ -115,9 +150,13 @@ function staticMap(map) {
   map.classList.add("is-static");
   const city = normalize(map.getAttribute("data-office-current"));
   if (!city) return;
-  map.querySelectorAll("[data-office-pin]").forEach((pin) => {
-    setState(pin, "is-current", pinCity(pin) === city);
-  });
+  const apply = () =>
+    pinsOf(map).forEach((pin) => {
+      setState(pin, "is-current", pinCity(pin) === city);
+      pinToPage(pin, null);
+    });
+  apply();
+  map.addEventListener("office-map:drawn", apply);
 }
 
 export function initOfficeLists(root = document) {
@@ -134,11 +173,13 @@ export function initOfficeLists(root = document) {
 
     let syncMap = null;
     let current = null;
-    const setCurrent = (row) => {
-      if (row === current) return;
-      current = row;
-      rows.forEach((r) => setState(r, "is-current", r === row));
-      if (syncMap) syncMap(row);
+    // `linkPin` : false au chargement (ligne courante par défaut, repère au repos).
+    const setCurrent = (row, linkPin = true) => {
+      if (row !== current) {
+        current = row;
+        rows.forEach((r) => setState(r, "is-current", r === row));
+      }
+      if (syncMap) syncMap(linkPin ? row : null);
     };
 
     const scope = list.closest("section") || root;
@@ -154,23 +195,14 @@ export function initOfficeLists(root = document) {
       linkRow(row);
       // Photo de la ligne : apparition animée au survol (styles/_offices.scss).
       row.querySelector("img")?.setAttribute("data-office-photo", "");
-      wrapDetails(row);
-      // Survol : souris seulement (au toucher, c'est le scroll qui décide en mobile).
+      // Survol : souris seulement.
       row.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && setCurrent(row));
       row.addEventListener("focusin", () => setCurrent(row));
+      // Fin du survol / focus : le repère de la carte se repose.
+      row.addEventListener("pointerleave", () => syncMap && syncMap(null));
+      row.addEventListener("focusout", () => syncMap && syncMap(null));
     });
-    setCurrent(rows[0]);
-
-    // Mobile : la ligne courante suit le scroll (la dernière passée au-dessus de la ligne).
-    onScrollFrame(() => {
-      if (!MOBILE.matches) return;
-      const line = window.innerHeight * SCROLL_LINE;
-      let next = rows[0];
-      rows.forEach((row) => {
-        if (row.getBoundingClientRect().top < line) next = row;
-      });
-      setCurrent(next);
-    });
+    setCurrent(rows[0], false);
   });
 
   root.querySelectorAll("[data-office-map]").forEach((map) => {

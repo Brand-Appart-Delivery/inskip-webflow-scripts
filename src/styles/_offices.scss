@@ -21,8 +21,9 @@ $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 // Avant l'entrée à l'écran : repères et liaisons cachés.
+// Repères HTML seulement : ceux de la carte géo (SVG) ont leurs styles dans _office-map.scss.
 [data-office-map].is-map-ready:not(.is-in) {
-  [data-office-pin] {
+  [data-office-pin]:not([data-office-map-pin]) {
     opacity: 0;
   }
 
@@ -32,11 +33,11 @@ $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 [data-office-map].is-in {
-  [data-office-pin] > :first-child {
+  [data-office-pin]:not([data-office-map-pin]) > :first-child {
     animation: office-pin-pop 0.8s $pop var(--pin-delay, 0.35s) backwards;
   }
 
-  [data-office-pin] > :last-child {
+  [data-office-pin]:not([data-office-map-pin]) > :last-child {
     animation: office-label-in 0.6s $ease-out calc(var(--pin-delay, 0.35s) + 0.15s) backwards;
   }
 
@@ -48,7 +49,7 @@ $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
 // Seulement sur la carte interactive : le composant « Pin carte » pose
 // data-office-pin partout, y compris sur les cartes simplement décoratives.
-[data-office-map] [data-office-pin] {
+[data-office-map] [data-office-pin]:not([data-office-map-pin]) {
   cursor: pointer;
 
   > :first-child {
@@ -113,102 +114,59 @@ $office-photo-radius: var(--_espacements---radius-md, 6px);
   }
 }
 
-// Détails d'une ligne regroupés par le JS ([data-office-more] > div) : en desktop,
-// sans boîte, ses enfants restent des cases de la grille de la ligne (Webflow).
-[data-office-more],
-[data-office-more] > * {
-  display: contents;
-}
-
-// Mobile : ligne repliée en « ville + flèche » ; la ligne courante (au scroll) se
-// déplie : photo, adresse, coordonnées. Dépliage en hauteur via grid 0fr → 1fr.
+// Mobile : mise en page Webflow (ville + flèche, puis adresse et coordonnées, sans
+// photo). Toutes les villes en couleur pleine :
+// pas de ligne « courante » au toucher.
 @media (max-width: 991px) {
-  [data-office-row] {
-    grid-template-columns: 1fr auto;
-    row-gap: 0;
+  [data-office-row],
+  [data-office-row].is-current {
+    color: var(--_thème---text-primary);
+  }
 
-    // Toutes les villes en couleur pleine (plus de gris pour les autres lignes).
-    &,
-    &.is-current {
-      color: var(--_thème---text-primary);
-    }
-
-    > :first-child {
-      grid-column: 1;
-      grid-row: 1;
-    }
-
-    > :last-child {
-      grid-column: 2;
-      grid-row: 1;
-      align-self: center;
-      margin-top: 0;
-      opacity: 1;
-    }
-
-    [data-office-more] {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-rows: 0fr;
-      transition: grid-template-rows 0.45s cubic-bezier(0.6, 0, 0.4, 1);
-
-      > * {
-        display: flex;
-        flex-direction: column;
-        gap: var(--_espacements---space-8);
-        min-height: 0;
-        overflow: hidden;
-
-        > :first-child {
-          margin-top: var(--_espacements---space-24);
-        }
-
-        > * {
-          padding-top: 0;
-        }
-      }
-
-      &.is-current {
-        grid-template-rows: 1fr;
-        transition-duration: 0.7s;
-        transition-timing-function: $ease-out;
-      }
-    }
-
-    // Photo pleine largeur (masquée par Webflow sous 992 px).
-    [data-office-photo-box] {
-      display: block;
-      height: auto;
-      aspect-ratio: 3 / 2;
-      margin-bottom: var(--_espacements---space-8);
-      overflow: hidden;
-      border-radius: $office-photo-radius;
-    }
-
-    [data-office-photo] {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+  [data-office-row] > :last-child {
+    opacity: 1;
   }
 }
 
-// Carte sans liste (page d'un bureau) : repères non cliquables.
-[data-office-map].is-static [data-office-pin] {
+// Carte sans liste (page d'un bureau) : seul le bureau de la page n'est pas un lien.
+[data-office-map].is-static [data-office-pin]:not([data-office-pin-link], [data-office-map-pin]) {
   cursor: default;
 }
 
 // Page d'un bureau : les autres repères passent au second plan (badge plus
 // petit et éteint, ville en gris), le bureau de la page ressort seul.
-[data-office-map].is-static:has([data-office-pin].is-current) [data-office-pin]:not(.is-current) {
+// Le badge garde un fond blanc plein : seul son dessin s'estompe, la carte ne
+// transparaît pas à travers. Pas d'effet au survol (repère « désactivé ») ;
+// le focus clavier le rallume, il reste un lien vers son bureau.
+[data-office-map].is-static:has([data-office-pin].is-current) [data-office-pin]:not(.is-current, [data-office-map-pin]) {
   > :first-child {
     transform: scale(0.8);
-    opacity: 0.35;
-    filter: grayscale(1);
+    background-color: var(--_thème---bg-page, #fff);
+    border-radius: 15%;
+
+    > * {
+      opacity: 0.35;
+      filter: grayscale(1);
+    }
   }
 
   > :last-child {
     color: var(--_thème---text-secondary);
+  }
+
+  &[data-office-pin-link]:focus-visible {
+    > :first-child {
+      transform: scale(1);
+
+      > * {
+        opacity: 1;
+        filter: none;
+      }
+    }
+
+    > :last-child {
+      color: var(--_thème---text-primary);
+    }
   }
 }
 
@@ -218,9 +176,5 @@ $office-photo-radius: var(--_espacements---radius-md, 6px);
     clip-path: none;
     transform: none;
     transition: opacity 0.2s ease;
-  }
-
-  [data-office-row] [data-office-more] {
-    transition: none;
   }
 }

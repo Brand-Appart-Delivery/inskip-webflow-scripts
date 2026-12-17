@@ -1,4 +1,4 @@
-// src/components/toc.js — sommaires (pages légales, article de ressource).
+// src/components/toc.js — sommaires (pages légales, article de ressource, étude de cas).
 //
 // STRUCTURE (attributs à poser dans Webflow) :
 //   [data-toc] ou [data-res-toc]                 bloc sommaire
@@ -89,13 +89,17 @@ function setupToc(toc) {
     });
 
   const update = () => {
+    // Sections masquées (bloc vide d'une étude de cas…) ignorées : leur haut vaut 0,
+    // elles passeraient toujours pour « lues » et prendraient l'état actif.
+    const shown = targets.filter((t) => t.target.getClientRects().length && !t.link.hidden);
+    if (!shown.length) return;
     const line = window.innerHeight * 0.33;
-    let current = targets[0];
-    targets.forEach((t) => {
+    let current = shown[0];
+    shown.forEach((t) => {
       if (t.target.getBoundingClientRect().top <= line) current = t;
     });
     const root = document.documentElement;
-    if (window.scrollY + window.innerHeight >= root.scrollHeight - 4) current = targets[targets.length - 1];
+    if (window.scrollY + window.innerHeight >= root.scrollHeight - 4) current = shown[shown.length - 1];
     setActive(current);
   };
 

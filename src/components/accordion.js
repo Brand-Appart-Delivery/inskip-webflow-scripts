@@ -10,7 +10,8 @@
 // dans Webflow reste ouvert au chargement.
 //
 // OPTIONS :
-//   data-accordion-single   une seule réponse ouverte à la fois
+//   (par défaut, une seule réponse ouverte à la fois : en ouvrir une ferme les autres)
+//   data-accordion-multi    plusieurs réponses ouvertes en même temps
 //   data-accordion-animate  ouverture / fermeture animées (hauteur + fondu)
 
 import { setState, ensureId, asButton } from "../utils/state.js";
@@ -20,23 +21,45 @@ const DURATION = 450;
 const EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
 
 // Panneau qui se déplie (open) ou se replie, de sa hauteur réelle à 0.
-// Marges intérieures haut / bas animées aussi : sinon le panneau ne descend
-// pas sous leur hauteur (box-sizing: border-box).
+// Marges intérieures et marge haute (négative sur .faq-answer) animées aussi : sinon
+// le panneau ne descend pas sous leur hauteur et la liste saute au départ.
+// Le texte n'apparaît qu'une fois la place faite (et disparaît d'abord à la fermeture) :
+// il ne passe jamais sur la question du dessous.
+// Le contenu reste immobile : son décalage (marge haute + marge intérieure haute) est
+// compensé par un translate inverse, seule la hauteur du panneau se déplie.
 function animatePanel(panel, open) {
   const cs = getComputedStyle(panel);
   const full = {
     height: `${panel.offsetHeight}px`,
     paddingTop: cs.paddingTop,
     paddingBottom: cs.paddingBottom,
-    opacity: 1,
+    marginTop: cs.marginTop,
   };
-  const closed = { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
+  const closed = { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px" };
   panel.style.overflow = "hidden";
-  const anim = panel.animate(open ? [closed, full] : [full, closed], {
-    duration: open ? DURATION : DURATION * 0.75,
-    easing: EASE,
+  const duration = open ? DURATION : DURATION * 0.75;
+  const anim = panel.animate(open ? [closed, full] : [full, closed], { duration, easing: EASE });
+  const shift = parseFloat(full.paddingTop) + parseFloat(full.marginTop);
+  const still = [...panel.children].map((child) =>
+    child.animate(
+      open
+        ? [{ transform: `translateY(${shift}px)` }, { transform: "none" }]
+        : [{ transform: "none" }, { transform: `translateY(${shift}px)` }],
+      { duration, easing: EASE },
+    ),
+  );
+  const fade = panel.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: open ? duration * 0.6 : duration * 0.4,
+    delay: open ? duration * 0.35 : 0,
+    direction: open ? "normal" : "reverse",
+    easing: "ease",
+    fill: "both",
   });
-  const clean = () => (panel.style.overflow = "");
+  const clean = () => {
+    panel.style.overflow = "";
+    fade.cancel();
+    still.forEach((a) => a.cancel());
+  };
   anim.addEventListener("finish", clean);
   anim.addEventListener("cancel", clean);
   return anim;
@@ -44,7 +67,7 @@ function animatePanel(panel, open) {
 
 export function initAccordions(root = document) {
   root.querySelectorAll("[data-accordion]").forEach((acc) => {
-    const single = acc.hasAttribute("data-accordion-single");
+    const single = !acc.hasAttribute("data-accordion-multi");
     const animated = acc.hasAttribute("data-accordion-animate");
     const items = [...acc.querySelectorAll("[data-accordion-item]")].filter(
       (item) => item.closest("[data-accordion]") === acc,

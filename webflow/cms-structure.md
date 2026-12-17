@@ -52,39 +52,41 @@ sitemap et de l'indexation (réglage du modèle de page dans le Designer).
 
 ## Champs (slugs API)
 
-Bloc SEO (Missions, Offres, Secteurs, Études de cas, Ressources, Membres, Bureaux) :
-`titre-seo`, `meta-description`, `image-de-partage`, `recherche-principale`.
+Bloc SEO (Missions, Offres, Secteurs, Études de cas, Ressources, Bureaux) :
+`titre-seo`, `meta-description`, `image-de-partage` (Membres : aucun, la page membre n'est pas publiée).
+(Le 17/12/2026, 28 champs jamais affichés ont été supprimés, dont `recherche-principale` partout ;
+sauvegarde complète dans `backups/cms-backup-2026-12-17-champs-cms.json`.)
 (Le switch `ne-pas-indexer` a été supprimé le 16/12/2026 : aucune page à exclure de Google ;
 sauvegarde dans `backups/cms-backup-2026-12-16-ne-pas-indexer.json`.)
 
-- **Missions** : `name`, `libelle-de-menu`, `titre-h1`, `introduction`, `notre-approche`,
-  `secteurs-servis` → Secteurs, `questions` → Questions, `ordre`, `visuel` (image).
+- **Missions** : `name`, `titre-h1`, `introduction`, `notre-approche`,
+  `questions` → Questions, `ordre`, `visuel` (image).
 - **Offres** : `name`, `mission` → Missions, `titre-h1`, `introduction`, `ce-que-fait-inskip`,
-  `clients` → Clients, `secteurs` → Secteurs, `questions` → Questions, `nom-commercial`,
-  `outils` → Applications, `raccourci-navbar`, `ordre`, `section-titre`, `section-contenu`,
+  `clients` → Clients, `questions` → Questions,
+  `outils` → Applications, `ordre`, `section-titre`, `section-contenu`,
   `image`.
 - **Secteurs** : `name`, `titre-h1`, `introduction`, `ce-que-fait-inskip`, `clients` → Clients,
   `offres` → Offres, `ordre`, `image`, `questions` → Questions.
 - **Études de cas** : `name` (titre du cas), `client` → Clients, `secteurs`, `offres`, `missions`,
   `annee`, `intro`, `contexte`, `actions`, `resultats`, `chiffre-mis-en-avant`,
-  `financeur` → Clients, `pays`, `bureau` → Bureaux, `image`, `mettre-en-avant`,
+  `bureau` → Bureaux, `image`, `mettre-en-avant`,
   `cas-lies` → Études de cas, `citation`, `auteur-de-la-citation`, `role-de-l-auteur`,
-  `photo-de-l-auteur`, `galerie` (multi-image), `equipe-du-projet` → Membres.
+  `photo-de-l-auteur`, `equipe-du-projet` → Membres.
 - **Ressources** : `name` (titre), `type` (Article / Livre blanc / étude), `chapo`,
-  `auteur` → Membres, `date-de-publication`, `mis-a-jour-le`, `categorie` → Catégories,
+  `auteur` → Membres, `date-de-publication`, `categorie` → Catégories,
   `corps`, `image-principale`, `offres-liees`, `secteurs-lies`, `ressource-telechargeable`,
-  `telechargement-contre-e-mail`, `texte-du-bouton`, `temps-de-lecture` (minutes).
+  `texte-du-bouton`, `temps-de-lecture` (minutes).
 - **Membres** : `name`, `role`, `photo`, `bureau` → Bureaux, `mis-en-avant`, `bio`,
   `linkedin`, `ordre`.
 - **Bureaux** : `name`, `titre-h1`, `introduction`, `image`, `phrase-manifeste`, `titre-du-bloc-expertises`,
-  `missions`, `offres-mises-en-avant`, `secteurs-prioritaires`, `pays`, `adresse`,
+  `offres-mises-en-avant`, `secteurs-prioritaires`, `pays`, `adresse`,
   `telephone`, `lien-de-prise-de-rdv`, `contacts-de-la-zone` → Membres, `e-mail`, `coordonnees`,
-  `ordre`, `fuseau-horaire`.
-- **Applications** : `name`, `accroche`, `description`, `modules`, `visuel`, `ordre`.
+  `ordre`.
+- **Applications** : `name`, `accroche`, `visuel`, `ordre`.
 - **Clients** : `name`, `logo`, `type` (option), `afficher-sur-l-accueil`, `ordre`.
-- **Chiffres clés** : `name`, `valeur`, `libelle`, `perimetre`, `mis-a-jour-le`,
+- **Chiffres clés** : `name`, `valeur`, `libelle`,
   `afficher-sur-l-accueil`, `ordre`.
-- **Catégories d'article** : `name`, `description`, `ordre`.
+- **Catégories d'article** : `name`, `ordre`.
 - **Questions** : `name` (question), `reponse`, `ordre`.
 
 ## Sections « qui remontent seules » (listes filtrées, sans champ)

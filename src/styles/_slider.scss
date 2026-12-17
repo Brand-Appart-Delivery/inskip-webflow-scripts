@@ -13,17 +13,21 @@
   [data-slider-track] > *,
   .is-slider-track > * {
     scroll-snap-align: start;
+    // Calage à la marge du contenu, pas au bord de l'écran (--slider-inset : slider.js)
+    scroll-margin-left: var(--slider-inset, 0px);
   }
 }
 
 // Glisser à la souris (slider.js) : main ouverte, puis fermée pendant le geste.
 // Pendant le geste, le scroll-snap est coupé (sinon la rangée saute de carte en
 // carte sous le curseur) et le texte n'est pas sélectionné.
-.is-slider.is-draggable {
+.is-slider.is-draggable,
+.tabs-slider-track {
   cursor: grab;
 }
 
-.is-slider.is-dragging {
+.is-slider.is-dragging,
+.tabs-slider-track.is-dragging {
   cursor: grabbing;
   scroll-snap-type: none;
   scroll-behavior: auto;
@@ -32,16 +36,6 @@
   a {
     cursor: grabbing;
   }
-}
-
-// Option data-slider-bleed sur la fenêtre : elle déborde jusqu'aux bords de l'écran
-// (et non du conteneur max-width), la 1re carte reste alignée sur le contenu.
-// La section parente garde overflow: hidden.
-[data-slider-viewport][data-slider-bleed] {
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
-  padding-left: calc(50vw - 50%);
-  padding-right: calc(50vw - 50%);
 }
 
 // Cartes dans une liste CMS (.is-slider-track, posé par slider.js) : la liste prend
@@ -56,27 +50,31 @@
 // pas la classe Webflow (avant, « suivant » était toujours plein, « précédent »
 // toujours en contour). Actif : plein (couleur du texte, flèche couleur du fond) ;
 // désactivé (aria-disabled, posé par slider.js) : contour pâle, flèche estompée.
-// Survol : la flèche sort dans son sens et revient de l'autre côté (250 % de sa
-// largeur : 16 px centrés dans 48 px doivent parcourir 32 px pour quitter la case),
-// sans changer de couleur ; appui : léger enfoncement. Variables du thème : marche
+// Survol : la flèche sort dans son sens pendant qu'une copie arrive de l'autre côté,
+// d'un seul mouvement continu (même principe que arrow-slide dans _hover.scss : la
+// copie est une ombre portée nette, décalée de --arrow-shift). 40 px : 16 px centrés
+// dans 48 px quittent la case à 32 px, et rien ne manque jusqu'à 64 px.
+// Pas de changement de couleur ; appui : léger enfoncement. Variables du thème : marche
 // sur fond clair comme sur fond sombre.
 @keyframes slider-arrow-next {
-  45% {
-    transform: translateX(250%);
-    animation-timing-function: steps(1, end);
+  from {
+    transform: none;
+    filter: drop-shadow(calc(var(--arrow-shift, 40px) * -1) 0 0 currentColor);
   }
-  46% {
-    transform: translateX(-250%);
+  to {
+    transform: translateX(var(--arrow-shift, 40px));
+    filter: drop-shadow(calc(var(--arrow-shift, 40px) * -1) 0 0 currentColor);
   }
 }
 
 @keyframes slider-arrow-prev {
-  45% {
-    transform: translateX(-250%);
-    animation-timing-function: steps(1, end);
+  from {
+    transform: none;
+    filter: drop-shadow(var(--arrow-shift, 40px) 0 0 currentColor);
   }
-  46% {
-    transform: translateX(250%);
+  to {
+    transform: translateX(calc(var(--arrow-shift, 40px) * -1));
+    filter: drop-shadow(var(--arrow-shift, 40px) 0 0 currentColor);
   }
 }
 
@@ -136,6 +134,38 @@
   }
 }
 
+// Mobile : on fait défiler au doigt, les boutons ne servent à rien. Leur bloc
+// (s'il ne contient que les boutons) est masqué aussi, pour ne pas laisser de vide.
+@media (max-width: 767px) {
+  [data-slider] {
+    [data-slider-prev],
+    [data-slider-next] {
+      display: none;
+    }
+
+    :has(> [data-slider-prev], > [data-slider-next]):not(
+        :has(> :not([data-slider-prev], [data-slider-next]))
+      ) {
+      display: none;
+    }
+  }
+}
+
+// Compteur « 01 / 09 » + barre : toujours SOUS les cartes, comme les autres sliders.
+// Le slider des secteurs de l'accueil les plaçait en haut à droite (absolu, desktop)
+// ou au-dessus des cartes (mobile, cartes en order: 1). Sur desktop, la marge basse
+// de la zone (place pour la vague) sert d'écart.
+[data-slider-wave] :has(> [data-slider-count]) {
+  position: static;
+  order: 2;
+  width: 100%;
+  margin-top: 0;
+
+  @media (max-width: 767px) {
+    margin-top: 32px;
+  }
+}
+
 // ---------- Mode piste (data-slider-wave) : slider des secteurs du prototype ----------
 // La rangée glisse (transform posé par slider.js), les cartes suivent la vague.
 
@@ -150,6 +180,9 @@ $trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width=
     will-change: transform;
     touch-action: pan-y;
     cursor: grab;
+    // Pas de sélection de texte quand le geste démarre sur une carte.
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   // Pendant le glisser, la rangée suit le geste sans délai.
@@ -176,6 +209,45 @@ $trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width=
   // Une ligne de description par carte, comme le prototype (le reste est sur la fiche).
   .w-richtext > :not(:first-child) {
     display: none;
+  }
+
+  // Accroche courte du secteur (champ « Accroche du menu ») : remplace l'introduction,
+  // 3 lignes au plus.
+  [data-sector-accroche] {
+    align-self: stretch;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  [data-sector-accroche] ~ .w-richtext {
+    display: none;
+  }
+
+  // Visuel du secteur (champ « Visuel ») : fond de la carte courante seulement ; il
+  // change en même temps que la couleur de fond de la carte (0,5 s).
+  [data-slider-track] > * > * {
+    position: relative;
+    isolation: isolate;
+  }
+
+  [data-sector-visual] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  [data-slider-track] > .is-current [data-sector-visual] {
+    opacity: 1;
   }
 
   // Carte courante : dégradé nuit + tracé, variables du thème sombre (le contenu suit seul).
@@ -239,7 +311,8 @@ $trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width=
   }
 
   [data-slider].is-track [data-slider-track],
-  [data-slider].is-track [data-slider-track] > * {
+  [data-slider].is-track [data-slider-track] > *,
+  [data-slider].is-track [data-sector-visual] {
     transition: none;
   }
 }

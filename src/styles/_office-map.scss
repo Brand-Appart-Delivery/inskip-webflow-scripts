@@ -30,6 +30,20 @@ $accent: var(--_thème---text-accent, #0053de);
   }
 }
 
+// Croix du motif et tirets des liaisons, un par un (motif découpé par office-map.js).
+@keyframes office-dot-in {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes office-dash-in {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+
 @keyframes office-label-in {
   from {
     opacity: 0;
@@ -89,25 +103,77 @@ $accent: var(--_thème---text-accent, #0053de);
   }
 
   // Les bureaux surgissent un par un (--i posé par office-map.js), puis leur nom.
+  // --pin-delay (office-map.js) : arrivée de la liaison sur le bureau.
   [data-office-map-badge] {
     animation: office-pop-in 0.6s $ease-back backwards;
-    animation-delay: calc(0.6s + var(--i, 0) * 0.15s);
+    animation-delay: var(--pin-delay, calc(0.6s + var(--i, 0) * 0.15s));
   }
 
   [data-office-map-label] {
     animation: office-label-in 0.5s $ease-out backwards;
-    animation-delay: calc(0.8s + var(--i, 0) * 0.15s);
+    animation-delay: calc(var(--pin-delay, calc(0.6s + var(--i, 0) * 0.15s)) + 0.2s);
+  }
+}
+
+// Motif et liaisons découpés : ils restent affichés en bloc, ce sont leurs croix et
+// leurs tirets qui apparaissent (même spécificité que les règles du dessus, placées après).
+[data-office-map].is-dots.is-map-ready {
+  [data-office-map-motif],
+  [data-office-map-links] {
+    opacity: 1;
+    animation: none;
+  }
+
+  [data-office-map-dot] {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+}
+
+[data-office-map].is-dots.is-map-ready:not(.is-in) {
+  [data-office-map-dot] {
+    transform: scale(0);
+  }
+
+  [data-office-map-dash] {
+    visibility: hidden;
+  }
+}
+
+// Carte géo : croix réunies en anneaux (office-map-geo.js), qui s'affichent l'un
+// après l'autre depuis le premier bureau (--d).
+[data-office-map].is-map-ready:not(.is-in) [data-office-map-ring] {
+  visibility: hidden;
+}
+
+[data-office-map].is-map-ready.is-in [data-office-map-ring] {
+  animation: office-dash-in 0.01s var(--d, 0s) backwards;
+}
+
+[data-office-map].is-dots.is-map-ready.is-in {
+  [data-office-map-dot] {
+    animation: office-dot-in 0.45s $ease-back var(--d, 0s) backwards;
+  }
+
+  [data-office-map-dash] {
+    animation: office-dash-in 0.01s var(--d, 0s) backwards;
   }
 }
 
 // --- Survol ---
-// Fond de carte qui s'approche légèrement.
-[data-office-map]:hover [data-office-map-motif] {
-  transform: scale(1.04);
+// Pas de zoom sur le fond de carte : seuls les bureaux réagissent.
+// Bureau survolé (ou focus clavier) : pastille agrandie avec halo, nom en couleur
+// d'accent. Le bureau mène à sa page (office-map.js).
+[data-office-map-pin][data-office-pin-link] {
+  cursor: pointer;
+  outline: none;
 }
 
-// Bureau survolé : pastille agrandie avec halo, nom en couleur d'accent.
-[data-office-map-pin]:hover {
+// .is-current : bureau mis en avant par la liste des bureaux de la section, ou bureau
+// de la page (office-list.js) ; même rendu qu'au survol.
+[data-office-map-pin]:hover,
+[data-office-map-pin]:focus-visible,
+[data-office-map-pin].is-current {
   [data-office-map-badge] {
     transform: scale(1.18);
     filter: drop-shadow(0 4px 10px rgba(0, 83, 222, 0.35));
@@ -123,9 +189,20 @@ $accent: var(--_thème---text-accent, #0053de);
   }
 }
 
-// Les autres bureaux s'estompent.
-[data-office-map]:has([data-office-map-pin]:hover) [data-office-map-pin]:not(:hover) {
+// Survol : les autres bureaux ne s'estompent pas (demande d'Axel, 17/12).
+
+// Page d'un bureau (carte sans liste) : les autres bureaux restent estompés, ils se
+// rallument au survol ou au focus clavier (ce sont des liens vers leur page).
+[data-office-map].is-static:has([data-office-map-pin].is-current)
+  [data-office-map-pin]:not(.is-current, :hover, :focus-visible) {
   opacity: 0.45;
+}
+
+// --- Repères 3D (office-pins-3d.js, variante 1) ---
+// Les pastilles SVG restent (survol, clic, focus) mais invisibles : le canvas WebGL
+// dessine les tuiles à leur place. !important : passe devant l'animation d'apparition.
+[data-office-map].is-pins-3d [data-office-map-badge] {
+  opacity: 0 !important;
 }
 
 // Mouvement réduit : pas d'apparition ni de zoom (couleurs et fondus seulement).
@@ -136,4 +213,33 @@ $accent: var(--_thème---text-accent, #0053de);
       transform: none !important;
     }
   }
+}
+
+// --- Carte géo (office-map-geo.js) ---
+// La liste CMS des bureaux ne sert que de données : seul le SVG généré s'affiche.
+// Ancien contenu (composant « Carte des bureaux ») : invisible, il garde la taille de
+// la carte ; le SVG se pose alors par-dessus (.is-geo-overlay, office-map.js).
+[data-office-map="geo"] {
+  > :not([data-office-map-svg], [data-office-pins-3d]) {
+    visibility: hidden !important;
+    pointer-events: none;
+  }
+  > .w-dyn-list,
+  > [data-office-map-source] {
+    display: none !important;
+  }
+  > [data-office-map-svg] {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  &.is-geo-overlay > [data-office-map-svg] {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+// Liste des bureaux posée hors de la carte (données seulement).
+[data-office-map-source] {
+  display: none !important;
 }

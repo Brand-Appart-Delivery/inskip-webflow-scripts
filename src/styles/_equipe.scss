@@ -1,8 +1,8 @@
 // src/styles/_equipe.scss — page équipe.
 
-// « Ce qui nous réunit » : textes des cartes plus lisibles
-// (titre ~24px au lieu de 20, texte 16px au lieu de 13).
-[data-equipe-values] [data-reveal-stagger] {
+// « Ce qui nous réunit » (équipe) et « Trois engagements » (nous rejoindre) : textes
+// des cartes plus lisibles (titre ~24px au lieu de 20, texte 16px au lieu de 13).
+:is([data-equipe-values], [data-rejoindre-engage]) [data-reveal-stagger] {
   h3 {
     font-size: clamp(1.25rem, 1.162rem + 0.3756vw, 1.5rem);
     line-height: 1.3;
@@ -14,7 +14,7 @@
   }
 }
 
-// Équipe d'une page bureau (components/bureau-team.js) : le calque « Voir le profil »
+// Équipe d'une page bureau (components/member-link.js) : le calque « Voir le profil »
 // recopié de la page Équipe se pose sur le portrait.
 [data-bureau-member] :has(> img) {
   position: relative;

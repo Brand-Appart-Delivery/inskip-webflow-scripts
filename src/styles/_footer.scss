@@ -3,14 +3,27 @@
 // Desktop : la ligne sous les bureaux va du trait vertical (bord de la colonne
 // marque) jusqu'au bord droit de l'écran. Le bloc bureaux déborde de l'écart entre
 // colonnes à gauche et de la marge du footer à droite ; son padding remet le contenu
-// en place. Repéré par ses liens [data-footer-office] (pas de classe Webflow).
+// en place. Repéré par ses liens [data-footer-office] (pas de classe Webflow) : c'est le
+// bloc dont la liste CMS (enfant direct) contient les bureaux.
 @media (min-width: 992px) {
-  footer :has(> * > [data-footer-office]) {
+  footer :has(> .w-dyn-list [data-footer-office]) {
     --footer-gap: var(--_espacements---space-64, 64px);
     --footer-pad: clamp(1.25rem, 5.6338vw - 0.0704rem, 5rem);
     margin-left: calc(-1 * var(--footer-gap));
     margin-right: calc(-1 * var(--footer-pad));
     padding-left: var(--footer-gap);
+    padding-right: var(--footer-pad);
+  }
+}
+
+// Tablette et mobile : les bureaux prennent toute la largeur, leur ligne va d'un bord
+// de l'écran à l'autre (le bloc déborde des deux marges du footer).
+@media (max-width: 991px) {
+  footer :has(> .w-dyn-list [data-footer-office]) {
+    --footer-pad: clamp(1.25rem, 5.6338vw - 0.0704rem, 5rem);
+    margin-left: calc(-1 * var(--footer-pad));
+    margin-right: calc(-1 * var(--footer-pad));
+    padding-left: var(--footer-pad);
     padding-right: var(--footer-pad);
   }
 }
@@ -24,4 +37,36 @@
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
   }
+}
+
+// Desktop : la colonne marque (logo, accroche, bouton) reste collée en haut de l'écran
+// pendant que les colonnes de liens défilent. Collante, elle ne s'étire plus sur toute
+// la hauteur : le trait vertical passe de son bord droit au bord gauche de la colonne
+// de contenu, au même endroit (marge négative = écart entre colonnes, rendu en padding).
+// Le bloc bureaux (règle du haut) part toujours de ce trait.
+@media (min-width: 992px) {
+  footer :has(> * > .w-dyn-list [data-footer-office]) {
+    --footer-gap: var(--_espacements---space-64, 64px);
+    margin-left: calc(-1 * var(--footer-gap));
+    padding-left: var(--footer-gap);
+    border-left: 1px solid var(--_thème---border-default);
+  }
+
+  footer :has(+ * > * > .w-dyn-list [data-footer-office]) {
+    position: sticky;
+    // Se colle seulement quand elle atteint le haut de l'écran, avec une petite marge
+    // (32 px au-dessus du logo, padding haut de 64 px du bloc déduit) : le header est
+    // déjà caché à ce moment-là (header-away.js).
+    top: calc(var(--_espacements---space-32, 32px) - var(--_espacements---space-64, 64px));
+    align-self: flex-start;
+    border-right-width: 0;
+  }
+}
+
+// Le bloc qui enveloppe le footer (overflow: hidden dans Webflow) devient le conteneur
+// de défilement de la colonne collante : elle ne collait plus. clip coupe pareil à
+// l'écran sans créer de conteneur de défilement.
+// [class] : passe devant la classe Webflow du bloc (même spécificité + 1).
+body [class]:has(> footer) {
+  overflow: clip;
 }

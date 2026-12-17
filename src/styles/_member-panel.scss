@@ -12,7 +12,29 @@ $ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   &:hover img,
   &:focus-visible img {
-    transform: scale(1.04);
+    transform: scale(var(--hover-scale, 1.04));
+  }
+
+  // Bloc qui n'est pas un lien (ligne contact, auteur d'article, member-link.js) :
+  // le nom se souligne au survol (comme les liens e-mail), le petit portrait zoome
+  // un peu plus que les grandes cartes pour que ça se voie.
+  &:not(a) {
+    cursor: pointer;
+
+    [data-equipe-name] {
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    &:hover [data-equipe-name],
+    &:focus-visible [data-equipe-name] {
+      text-decoration-line: underline;
+    }
+
+    &:hover > img,
+    &:focus-visible > img {
+      transform: scale(1.08);
+    }
   }
 
   // Calque « Voir le profil » : aussi au focus clavier.
@@ -109,7 +131,8 @@ html.is-member-open {
   }
 }
 
-// Barre de défilement du site : piste invisible, curseur fin qui s'élargit au survol.
+// Barre de défilement du site : piste invisible, curseur fin qui s'élargit au survol,
+// affiché seulement quand on défile ou qu'on survole la barre.
 .member-panel-bar {
   position: absolute;
   right: 0;
@@ -132,9 +155,19 @@ html.is-member-open {
   border-radius: 4px;
   // Visible sur le visuel sombre comme sur le fond blanc.
   background: rgba(110, 108, 150, 0.55);
+  // Invisible au repos : visible pendant le défilement (.is-active), au survol de la
+  // zone de la barre ou pendant le glisser (member-panel.js).
+  opacity: 0;
   transition:
+    opacity 0.3s ease,
     width 0.2s ease,
     background-color 0.2s ease;
+
+  .member-panel-bar.is-active &,
+  .member-panel-bar:hover &,
+  .member-panel-bar.is-dragging & {
+    opacity: 1;
+  }
 
   .member-panel-bar:hover &,
   .member-panel-bar.is-dragging & {

@@ -1,5 +1,12 @@
 // Carte « demande envoyée » du formulaire de contact (components/form-recap.js) :
 // coche verte, titre, sous-titre et tableau des valeurs saisies.
+// Variante .is-compact (newsletter) : sans tableau, sur fond blanc (les bandeaux
+// newsletter sont en bg-subtle), titre en h4.
+// Tailles reprises de l'échelle du site : titre = h3, sous-titre = body-lead,
+// libellés = body-m, valeurs = body-l.
+
+$ease-hero: cubic-bezier(0.2, 0.75, 0.15, 1);
+$ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
 [data-form-recap] .w-form-done[data-recap-done] {
   // Défilement vers la carte : laisse la place du header fixe.
@@ -13,15 +20,19 @@
 .form-recap {
   display: flex;
   flex-direction: column;
-  gap: 40px;
-  padding: 56px 64px 64px;
+  gap: 56px;
+  padding: 72px 80px 80px;
   border-radius: var(--_espacements---radius-lg, 12px);
-  background: var(--_primitives---neutral-50, #f7f7fa);
+  background: var(--_primitives---neutral-50, #faf9fc);
   color: var(--_thème---text-primary, #00002e);
 
+  @media (max-width: 991px) {
+    padding: 56px 48px 64px;
+  }
+
   @media (max-width: 767px) {
-    gap: 32px;
-    padding: 40px 20px;
+    gap: 40px;
+    padding: 40px 20px 48px;
   }
 }
 
@@ -29,7 +40,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   text-align: center;
 }
 
@@ -37,57 +48,240 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 4px;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
   border-radius: 50%;
-  background: var(--_primitives---green-500, #dfe95c);
+  background: var(--_primitives---green-500, #dae94f);
   color: var(--_primitives---navy-900, #00002e);
+
+  svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  @media (max-width: 767px) {
+    width: 56px;
+    height: 56px;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
 }
 
+// Newsletter : bandeau sur une ligne, blanc sur le fond gris clair de la section.
+// Petite coche à gauche, titre et sous-titre à droite, alignés à gauche.
+.form-recap.is-compact {
+  gap: 0;
+  padding: 24px 28px;
+  background: var(--_thème---bg-page, #fff);
+
+  .form-recap-head {
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    text-align: left;
+  }
+
+  .form-recap-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .form-recap-check {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .form-recap-title {
+    max-width: none;
+    font-size: var(--_typographie---text-h5, 1.125rem);
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  .form-recap-sub {
+    max-width: none;
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  @media (max-width: 767px) {
+    padding: 20px;
+
+    .form-recap-head {
+      align-items: flex-start;
+      gap: 16px;
+    }
+  }
+}
+
+// Titre : même taille que les h3 du site
 .form-recap-title {
+  max-width: 32ch;
   margin: 0;
-  font-size: 20px;
-  line-height: 28px;
+  text-wrap: balance; // lignes équilibrées, pas de mot seul en bout
+  font-size: var(--_typographie---text-h3, clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem));
+  line-height: 1.25;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
 }
 
+// Sous-titre : comme body-lead (16 / 26)
 .form-recap-sub {
+  max-width: 36rem;
   margin: 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--_thème---text-secondary, #4b4b63);
+  text-wrap: balance;
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--_thème---text-secondary, #52525f);
 }
 
 .form-recap-list {
   margin: 0;
-  border-bottom: 1px solid var(--_thème---border-subtle, #e6e6ee);
 }
 
+// Traits du tableau en pseudo-éléments : ils se dessinent à l'entrée.
 .form-recap-row {
+  position: relative;
   display: grid;
-  grid-template-columns: 136px 1fr;
-  gap: 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--_thème---border-subtle, #e6e6ee);
+  grid-template-columns: 200px 1fr;
+  gap: 24px;
+  padding: 20px 0;
 
-  dt {
-    font-size: 11px;
-    line-height: 20px;
-    color: var(--_thème---text-tertiary, #9a9ab0);
+  &::before,
+  &:last-child::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--_thème---border-subtle, #00002e1a);
+    transform-origin: left center;
   }
 
+  &::before {
+    top: 0;
+  }
+
+  &:last-child::after {
+    bottom: 0;
+  }
+
+  // Libellé : comme body-m, gris tertiaire
+  dt {
+    font-size: 14px;
+    line-height: 26px;
+    color: var(--_thème---text-tertiary, #b7b7bf);
+  }
+
+  // Valeur : comme body-l
   dd {
     margin: 0;
-    font-size: 13px;
-    line-height: 20px;
+    font-size: 16px;
+    line-height: 26px;
     white-space: pre-line;
     overflow-wrap: anywhere;
   }
 
+  @media (max-width: 767px) {
+    grid-template-columns: 140px 1fr;
+    gap: 16px;
+    padding: 16px 0;
+  }
+
   @media (max-width: 479px) {
     grid-template-columns: 1fr;
-    gap: 2px;
+    gap: 4px;
+  }
+}
+
+// Masque de texte (comme les mots du titre des heros)
+.form-recap-mask {
+  display: block;
+  overflow: hidden;
+  // Place pour les jambages (g, p) sous la ligne.
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.form-recap-mask-inner {
+  display: block;
+}
+
+// ---------- Entrée ----------
+// Positions de départ posées sans transition (.is-ready), puis entrée (.is-in).
+
+.form-recap.is-ready {
+  .form-recap-check {
+    transform: scale(0);
+  }
+
+  .form-recap-check path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .form-recap-mask-inner {
+    transform: translateY(105%);
+  }
+
+  .form-recap-row::before,
+  .form-recap-row:last-child::after {
+    transform: scaleX(0);
+  }
+}
+
+.form-recap.is-ready.is-in {
+  // Pastille : s'ouvre depuis son centre
+  .form-recap-check {
+    transform: none;
+    transition: transform 0.8s $ease-hero;
+  }
+
+  // Coche : se trace une fois la pastille presque ouverte
+  .form-recap-check path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.6s $ease-out 0.4s;
+  }
+
+  .form-recap-mask-inner {
+    transform: none;
+    transition: transform 1s $ease-hero;
+  }
+
+  .form-recap-title .form-recap-mask-inner {
+    transition-delay: 0.3s;
+  }
+
+  .form-recap-sub .form-recap-mask-inner {
+    transition-delay: 0.42s;
+  }
+
+  // Lignes du tableau : l'une après l'autre
+  .form-recap-row::before,
+  .form-recap-row:last-child::after {
+    transform: none;
+    transition: transform 0.9s $ease-hero;
+    transition-delay: calc(0.55s + var(--row-i, 0) * 0.08s);
+  }
+
+  .form-recap-row:last-child::after {
+    transition-delay: calc(0.63s + var(--row-i, 0) * 0.08s);
+  }
+
+  .form-recap-row .form-recap-mask-inner {
+    transition-delay: calc(0.62s + var(--row-i, 0) * 0.08s);
   }
 }

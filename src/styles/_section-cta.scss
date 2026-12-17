@@ -1,0 +1,10 @@
+// Bouton d'en-tête placé après la liste sur mobile (src/components/section-cta.js) :
+// largeur naturelle, et marge haute si le conteneur n'a pas d'écart entre ses enfants.
+.is-cta-after {
+  align-self: flex-start;
+  justify-self: start;
+}
+
+.is-cta-after.is-cta-gap {
+  margin-top: var(--_espacements---space-32, 32px);
+}
