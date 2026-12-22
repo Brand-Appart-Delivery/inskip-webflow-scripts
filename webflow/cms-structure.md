@@ -11,8 +11,16 @@ Créé via l'API Webflow le 04/12/2026. Site ID : `6b12a0a3300a86974fe26750`.
 - La collection **Questions (FAQ)** est créée (proposition du sitemap, encore « à trancher ») :
   si Inskip préfère un champ texte riche, on supprime la collection et les 2 champs Questions.
 - Le bloc SEO (5 champs) est rangé dans un groupe « SEO » sur chaque collection qui a une page.
-- Fiches créées en brouillon : 6 missions, 26 offres (reliées à leur mission), 9 secteurs,
+- Fiches créées en brouillon : 6 expertises (ex-missions), 26 offres (reliées à leur expertise), 9 secteurs,
   3 bureaux (non indexés), 3 applications. « Prospective & forseight » corrigé en « foresight ».
+
+## Renommage du 22/12/2026
+
+La rubrique « Missions » s’appelle désormais « Expertises » (demande client), URL `/expertises`.
+Les slugs d’API des champs (`mission`, `missions`) et les attributs `data-mission-*` restent
+inchangés. L’ancienne collection interne « Expertises » (pastilles des membres, 18 fiches)
+devient « Compétences » (slug `competences`). Sauvegarde :
+`backups/cms-backup-2026-12-22-missions-vers-expertises.json`.
 
 ## Pages statiques
 
@@ -20,7 +28,7 @@ Créé via l'API Webflow le 04/12/2026. Site ID : `6b12a0a3300a86974fe26750`.
 |---|---|
 | Accueil | `/` |
 | Secteurs | `/secteurs` |
-| Missions | `/missions` |
+| Expertises | `/expertises` |
 | Nos clients | `/clients` |
 | Notre équipe | `/equipe` |
 | Nous rejoindre | `/nous-rejoindre` |
@@ -34,7 +42,7 @@ Créé via l'API Webflow le 04/12/2026. Site ID : `6b12a0a3300a86974fe26750`.
 
 | Collection | Slug (URL) | ID | Page publique |
 |---|---|---|---|
-| Missions | `/missions/{x}` | `6b12a20d905c31517f4c009f` | oui |
+| Expertises | `/expertises/{x}` | `6b12a20d905c31517f4c009f` | oui |
 | Offres | `/offres/{x}` | `6b12a20e37c49f3581ddeb3f` | oui |
 | Secteurs | `/secteurs/{x}` | `6b12a20e37a3a05b64abb53f` | oui |
 | Études de cas | `/clients/{x}` | `6b12a210360014b02e4433ea` | oui |
@@ -52,22 +60,22 @@ sitemap et de l'indexation (réglage du modèle de page dans le Designer).
 
 ## Champs (slugs API)
 
-Bloc SEO (Missions, Offres, Secteurs, Études de cas, Ressources, Bureaux) :
+Bloc SEO (Expertises, Offres, Secteurs, Études de cas, Ressources, Bureaux) :
 `titre-seo`, `meta-description`, `image-de-partage` (Membres : aucun, la page membre n'est pas publiée).
 (Le 17/12/2026, 28 champs jamais affichés ont été supprimés, dont `recherche-principale` partout ;
 sauvegarde complète dans `backups/cms-backup-2026-12-17-champs-cms.json`.)
 (Le switch `ne-pas-indexer` a été supprimé le 16/12/2026 : aucune page à exclure de Google ;
 sauvegarde dans `backups/cms-backup-2026-12-16-ne-pas-indexer.json`.)
 
-- **Missions** : `name`, `titre-h1`, `introduction`, `notre-approche`,
+- **Expertises** : `name`, `titre-h1`, `introduction`, `notre-approche`,
   `questions` → Questions, `ordre`, `visuel` (image).
-- **Offres** : `name`, `mission` → Missions, `titre-h1`, `introduction`, `ce-que-fait-inskip`,
+- **Offres** : `name`, `mission` (« Expertise ») → Expertises, `titre-h1`, `introduction`, `ce-que-fait-inskip`,
   `clients` → Clients, `questions` → Questions,
   `outils` → Applications, `ordre`, `section-titre`, `section-contenu`,
   `image`.
 - **Secteurs** : `name`, `titre-h1`, `introduction`, `ce-que-fait-inskip`, `clients` → Clients,
   `offres` → Offres, `ordre`, `image`, `questions` → Questions.
-- **Études de cas** : `name` (titre du cas), `client` → Clients, `secteurs`, `offres`, `missions`,
+- **Études de cas** : `name` (titre du cas), `client` → Clients, `secteurs`, `offres`, `missions` (« Expertises »),
   `annee`, `intro`, `contexte`, `actions`, `resultats`, `chiffre-mis-en-avant`,
   `bureau` → Bureaux, `image`, `mettre-en-avant`,
   `cas-lies` → Études de cas, `citation`, `auteur-de-la-citation`, `role-de-l-auteur`,
@@ -81,7 +89,7 @@ sauvegarde dans `backups/cms-backup-2026-12-16-ne-pas-indexer.json`.)
 - **Bureaux** : `name`, `titre-h1`, `introduction`, `image`, `phrase-manifeste`, `titre-du-bloc-expertises`,
   `offres-mises-en-avant`, `secteurs-prioritaires`, `pays`, `adresse`,
   `telephone`, `lien-de-prise-de-rdv`, `contacts-de-la-zone` → Membres, `e-mail`, `coordonnees`,
-  `ordre`.
+  `ordre`, `references` → Clients (bandeau « Nos références », ajouté le 22/12/2026).
 - **Applications** : `name`, `accroche`, `visuel`, `ordre`.
 - **Clients** : `name`, `logo`, `type` (option), `afficher-sur-l-accueil`, `ordre`.
 - **Chiffres clés** : `name`, `valeur`, `libelle`,
@@ -91,9 +99,11 @@ sauvegarde dans `backups/cms-backup-2026-12-16-ne-pas-indexer.json`.)
 
 ## Sections « qui remontent seules » (listes filtrées, sans champ)
 
-- Mission → ses offres : Offres où `mission` = la mission courante.
-- Mission / Offre / Secteur → études de cas : Études de cas où `missions` / `offres` /
+- Expertise → ses offres : Offres où `mission` = l’expertise courante.
+- Expertise / Offre / Secteur → études de cas : Études de cas où `missions` / `offres` /
   `secteurs` contient la page courante.
 - Bureau → études de cas locales : `bureau` = le bureau courant (bloc masqué si vide).
+- Bureau → références : liste sur `references` (logo-light), bandeau masqué si vide
+  (`data-marquee-hide-empty` sur le bloc, ex. Berlin).
 - Bureau → équipe : Membres où `mis-en-avant` est coché (même bloc sur les 3 bureaux).
 - Membre → ressources signées : Ressources où `auteur` = le membre courant.

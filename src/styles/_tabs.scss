@@ -168,6 +168,8 @@ $ease-swap: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   .tabs-slider-track {
     display: flex;
+    // En ligne même si Webflow met la liste en colonne sur mobile (ex. /missions).
+    flex-direction: row;
     gap: 12px;
     // Jusqu'aux bords du bloc ; les cartes s'arrêtent sur la marge intérieure du bloc.
     margin-left: calc(var(--tabs-slider-bleed, 0px) * -1);
@@ -425,23 +427,37 @@ $ease-swap: cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 
-// Page Missions, onglets des expertises : le champ CMS « accroche » contient la phrase
-// d'accroche PUIS un long paragraphe de présentation. La boîte est limitée à 4 lignes
-// dans Webflow (débordement masqué) : le 2e paragraphe y était coupé au milieu d'une
-// ligne. On ne garde que la 1re phrase, avec des points de suspension si elle déborde.
-[data-missions-selector] [data-tab-panel] .w-richtext {
-  max-height: none;
+// Sélecteurs /missions et /secteurs : le texte riche du panneau contient la phrase
+// d'accroche PUIS un long paragraphe. Webflow limite la boîte (4 lignes en missions,
+// 3 en secteurs) en masquant le débordement : le texte était coupé au milieu d'une
+// ligne. On ne garde que la 1re phrase, avec « … » si elle dépasse.
+[data-missions-selector],
+[data-secteurs-selector] {
+  [data-tab-panel] .w-richtext {
+    max-height: none;
 
-  > :not(:first-child) {
-    display: none;
-  }
+    > :not(:first-child) {
+      display: none;
+    }
 
-  > :first-child {
-    margin: 0;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
-    overflow: hidden;
+    > :first-child {
+      margin: 0;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--panel-lines, 4);
+      line-clamp: var(--panel-lines, 4);
+      overflow: hidden;
+    }
   }
+}
+
+[data-secteurs-selector]:not(:has(.is-tabs-slider)) {
+  --panel-lines: 3;
+}
+
+// Bandes de logos des panneaux (sélecteurs /missions et /secteurs) : toutes les
+// cellules ont la même largeur, quelle que soit celle du logo (sinon un logo large
+// comme Michelin donnait une cellule deux fois plus large qu'AFD).
+[data-tab-panel] [data-marquee-track] > * {
+  width: 112px;
 }

@@ -5,7 +5,7 @@
 // module le génère depuis le contenu affiché, selon l'URL :
 //   /blog/x      -> BlogPosting (article)
 //   /clients/x   -> Article (étude de cas)
-//   /missions/x, /offres/x -> Service
+//   /expertises/x, /offres/x -> Service
 //   /secteurs/x  -> WebPage (sujet = le secteur)
 //   /equipe/x    -> ProfilePage + Person
 //   /bureaux/x   -> ProfessionalService (bureau d'INSKIP)
@@ -33,7 +33,7 @@ const ORG = { "@id": ORG_ID };
 const TEMPLATES = {
   blog: { type: "article", parent: "/blog", label: "crumb.blog" },
   clients: { type: "case", parent: "/clients", label: "crumb.clients" },
-  missions: { type: "service", parent: "/missions", label: "crumb.missions" },
+  expertises: { type: "service", parent: "/expertises", label: "crumb.expertises" },
   offres: { type: "service", parent: null },
   secteurs: { type: "sector", parent: "/secteurs", label: "crumb.secteurs" },
   equipe: { type: "member", parent: "/equipe", label: "crumb.equipe" },

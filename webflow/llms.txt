@@ -2,7 +2,7 @@
 
 > INSKIP est un cabinet de conseil en stratégie et innovation fondé sur un modèle d’entrepreneurs-consultants. Depuis 2017, il conçoit et pilote des incubateurs, des accélérateurs et des programmes d’intrapreneuriat pour les grands groupes et les institutions publiques, et accompagne entreprises, startups et investisseurs de la stratégie à l’exécution. Bureaux à Paris, Casablanca (INSKIP Africa) et Dubaï.
 
-INSKIP intervient sur six missions : innovation, stratégie, stratégie financière, marketing & growth, data & IA, recherche & développement. Ses entrepreneurs en résidence font équipe avec les porteurs de projet, selon une méthodologie lean, et transmettent les compétences aux équipes clientes.
+INSKIP intervient sur six expertises : innovation, stratégie, stratégie financière, marketing & growth, data & IA, recherche & développement. Ses entrepreneurs en résidence font équipe avec les porteurs de projet, selon une méthodologie lean, et transmettent les compétences aux équipes clientes.
 
 - Bureau de Paris : 44 rue La Fayette, 75009 Paris, France. Grands groupes, ETI et acteurs publics français (VINCI, Bouygues, EDF, Safran, Bpifrance, Caisse des Dépôts, Région Île-de-France, Métropole du Grand Paris). Coaching des startups deeptech du programme X-Up de l’École polytechnique depuis 2020.
 - INSKIP Africa, Casablanca : 179, angle boulevard de Londres, 20250 Casablanca, Maroc. Institutions publiques, banques de développement, grands groupes et entreprises innovantes au Maroc et en Afrique (Groupe de la Banque mondiale, AFD, Bank Al-Maghrib, Tamwilcom, Attijariwafa bank, UM6P, Technopark). Création du programme 212 Founders.
@@ -10,15 +10,15 @@ INSKIP intervient sur six missions : innovation, stratégie, stratégie financi�
 - INSKIP Sales : branche commerciale basée à Paris, qui forme les équipes de vente des startups, scale-ups et grands comptes (organisme de formation certifié Qualiopi).
 - Contact : contact@inskip.fr
 
-## Missions
+## Expertises
 
-- [Innovation](https://www.inskip.fr/missions/innovation): programmes d’innovation, nouveaux business et venture building, de l’idée au passage à l’échelle.
-- [Stratégie](https://www.inskip.fr/missions/strategie): conseil en stratégie et transformation, relais de croissance organique, par l’innovation ou par croissance externe.
-- [Stratégie financière](https://www.inskip.fr/missions/strategie-financiere): stratégie de financement, levée de fonds Seed et Série A, fonds corporate, due diligence, spin-off et cession.
-- [Marketing & Growth](https://www.inskip.fr/missions/marketing-growth): go-to-market, product-market fit, prospection et formation des équipes de vente.
-- [Data & IA](https://www.inskip.fr/missions/data-ia): cas d’usage de l’intelligence artificielle, formation des équipes et déploiement des outils.
-- [Recherche & développement](https://www.inskip.fr/missions/recherche-developpement): stratégies de recherche et d’innovation, écosystèmes d’innovation et prospective.
-- [Toutes les missions](https://www.inskip.fr/missions)
+- [Innovation](https://www.inskip.fr/expertises/innovation): programmes d’innovation, nouveaux business et venture building, de l’idée au passage à l’échelle.
+- [Stratégie](https://www.inskip.fr/expertises/strategie): conseil en stratégie et transformation, relais de croissance organique, par l’innovation ou par croissance externe.
+- [Stratégie financière](https://www.inskip.fr/expertises/strategie-financiere): stratégie de financement, levée de fonds Seed et Série A, fonds corporate, due diligence, spin-off et cession.
+- [Marketing & Growth](https://www.inskip.fr/expertises/marketing-growth): go-to-market, product-market fit, prospection et formation des équipes de vente.
+- [Data & IA](https://www.inskip.fr/expertises/data-ia): cas d’usage de l’intelligence artificielle, formation des équipes et déploiement des outils.
+- [Recherche & développement](https://www.inskip.fr/expertises/recherche-developpement): stratégies de recherche et d’innovation, écosystèmes d’innovation et prospective.
+- [Toutes les expertises](https://www.inskip.fr/expertises)
 
 ## Offres
 

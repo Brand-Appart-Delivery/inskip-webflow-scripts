@@ -17,6 +17,9 @@
 //   data-marquee-fade              bords fondus : les logos s'effacent vers les bords
 //                                  (masque CSS, prend la couleur du fond quel qu'il soit).
 //                                  Valeur facultative : largeur en px (défaut 188, 50 en mobile).
+//   data-marquee-hide-empty        à poser sur un bloc qui contient la bande (titre compris) :
+//                                  il est masqué si la liste CMS de la rangée est vide
+//                                  (ex. bandeau « Nos références » d'un bureau sans référence).
 // Textes sur plusieurs lignes (légendes des chiffres) : leur boîte est ramenée à la
 // largeur de leur plus longue ligne, sinon un vide variable reste après le texte
 // (la boîte garde sa largeur max. quand le texte passe à la ligne).
@@ -51,7 +54,13 @@ function setupMarquee(wrap) {
   // Bords fondus sur la fenêtre de la bande (parent de la rangée), même sans animation.
   if (wrap.hasAttribute("data-marquee-fade")) {
     const viewport = track.parentElement;
+    // Marge haute / basse du fondu seulement si la fenêtre n'a pas déjà son propre
+    // padding (ex. .logo-strip, 32px) : sinon le fondu l'écrasait et la rangée se
+    // resserrait (bandes de l'accueil et des bureaux plus serrées que celles de /clients).
+    const style = getComputedStyle(viewport);
+    const padded = parseFloat(style.paddingTop) >= 16 && parseFloat(style.paddingBottom) >= 16;
     viewport.classList.add("is-marquee-fade");
+    if (!padded) viewport.classList.add("is-marquee-fade-pad");
     const width = parseFloat(wrap.getAttribute("data-marquee-fade"));
     if (width > 0) viewport.style.setProperty("--marquee-fade", `${width}px`);
   }

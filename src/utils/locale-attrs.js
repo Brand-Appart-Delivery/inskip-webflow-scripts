@@ -26,6 +26,10 @@ const EN = {
   "INSKIP sur LinkedIn": "INSKIP on LinkedIn",
   "Inscription à la lettre mensuelle": "Monthly newsletter sign-up",
   // aria-label (pages)
+  "Nos expertises": "Our expertise",
+  "Expertises du secteur": "Expertise for this industry",
+  // Anciens libellés (avant le renommage Missions → Expertises), gardés tant que
+  // tous les attributs n'ont pas été changés dans Webflow.
   "Nos missions": "Our expertise",
   "Missions du secteur": "Expertise for this industry",
   "Ce que fait INSKIP": "What INSKIP does",
@@ -55,6 +59,7 @@ const EN = {
   "Décrivez votre enjeu en quelques lignes": "Describe your challenge in a few lines",
   "Rechercher un article": "Search articles",
   "Rechercher sur le site": "Search the site",
+  "Rechercher une expertise, un secteur, une étude de cas…": "Search expertise, industries, case studies…",
   "Rechercher une mission, un secteur, une étude de cas…": "Search expertise, industries, case studies…",
   "nom@entreprise.com": "name@company.com",
   "Envoyer ma demande": "Send my request",

@@ -18,6 +18,13 @@
   padding-right: clamp(1.25rem, 0.8rem + 1.6vw, 2.5rem);
 }
 
+// Logo recadré avec une hauteur max. donnée (data-logo-max-h) : le script fixe sa
+// taille, la hauteur max. de la classe Webflow ne s'applique pas (ex. .logo-img des
+// bureaux, 24px : le logo était écrasé, plus petit que sur /clients et l'accueil).
+[data-marquee] img[data-logo-trim][data-logo-max-h] {
+  max-height: none;
+}
+
 // Rangée de logos recadrés : l'écart vient seulement de la marge des cases (ci-dessus),
 // pas d'écart de colonne en plus (ex. .hero-ref-list, 8px en mobile).
 [data-marquee] [data-marquee-track]:has(> * > img[data-logo-trim]) {

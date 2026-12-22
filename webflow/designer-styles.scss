@@ -1,0 +1,462 @@
+// webflow/designer-styles.scss — aperçu « comme en prod » DANS LE DESIGNER WEBFLOW uniquement.
+//
+// Le Designer ne charge ni main.js ni main.css : sans eux, les onglets restent fermés,
+// les bandes de logos ne défilent pas, les cartes JS (bureaux, mosaïque équipe) sont vides…
+// Cette feuille imite l'état de la prod au chargement, pour travailler sur un rendu fidèle.
+//
+// SÉCURITÉ PROD : toutes les règles sont sous html.wf-design-mode, classe que Webflow pose
+// seulement sur le canvas du Designer. Sur le site publié, rien ne s'applique.
+//
+// INSTALLATION : `npm run build:designer` compile ce fichier dans
+// webflow/designer-styles.html, à coller dans l'embed [data-designer-styles] placé à la
+// fin du composant Header (présent sur toutes les pages).
+// Les images d'aperçu (cartes, bandes de portraits) sont des captures de la prod
+// rangées dans les assets Webflow (« designer-apercu-… ») : à refaire si la prod change.
+//
+// Les sélecteurs utilisent les attributs data-xxx quand ils existent, sinon les classes
+// Webflow (ce fichier est propre au Designer : si une classe est renommée, mettre à jour).
+
+$cdn: "https://cdn.prod.website-files.com/6b12a0a3300a86974fe26750/";
+$text-primary: var(--_thème---text-primary);
+
+// Mouvement continu (bandes de logos, portraits) : coupé si l'OS demande moins d'animations.
+@keyframes dz-marquee {
+  to {
+    transform: translateX(min(0px, calc(100cqw - 100%)));
+  }
+}
+
+@keyframes dz-strip {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+// L'embed lui-même ne prend pas de place (prod comprise).
+[data-designer-styles] {
+  display: none !important;
+}
+
+html.wf-design-mode {
+  // ---------- Base (src/styles/_base.scss) ----------
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  a.w-inline-block,
+  a.w-button,
+  a[role="button"],
+  a[role="tab"] {
+    text-decoration: none;
+  }
+
+  [data-line-clamp] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--line-clamp, 2);
+    overflow: hidden;
+  }
+  [data-line-clamp="1"] { --line-clamp: 1; }
+  [data-line-clamp="3"] { --line-clamp: 3; }
+  [data-line-clamp="4"] { --line-clamp: 4; }
+
+  // ---------- Règles critiques du head-code (webflow/head-code.html) ----------
+  // Collées dans Site settings, donc absentes du Designer. Recopiées ici à l'identique
+  // (sans les règles d'intro animée). À garder en phase avec head-code.html.
+  [data-logo-cycle]:not(.is-logo-cycle) > :nth-child(n + 5) {
+    display: none;
+  }
+
+  header[data-header]:not(.has-theme-switch) {
+    background-color: #0c063c;
+  }
+  &:has(:is([data-home-top], [data-bureau-hero])) header[data-header]:not(.has-theme-switch) {
+    background-color: #10073e;
+  }
+  &:has([data-offre-section="hero"]) header[data-header]:not(.has-theme-switch) {
+    background-color: transparent;
+  }
+  &:has(:is([data-mission-hero], [data-secteur-hero])) header[data-header]:not(.has-theme-switch) {
+    background-color: #faf9fc;
+    border-color: var(--_primitives---navy-a10);
+    color: var(--_primitives---navy-900);
+    --_thème---bg-page: var(--_primitives---white);
+    --_thème---text-primary: var(--_primitives---navy-900);
+    --_thème---text-secondary: var(--_primitives---neutral-600);
+    --_thème---text-tertiary: var(--_primitives---neutral-400);
+    --_thème---text-accent: var(--_primitives---blue-500);
+    --_thème---bg-subtle: var(--_primitives---neutral-50);
+    --_thème---bg-muted: var(--_primitives---neutral-100);
+    --_thème---border-subtle: var(--_primitives---navy-a10);
+    --_thème---border-default: var(--_primitives---neutral-200);
+    --_thème---border-strong: var(--_primitives---navy-a25);
+    --_thème---icon-default: var(--_primitives---navy-900);
+    --_thème---icon-muted: var(--_primitives---neutral-600);
+  }
+
+  main > [data-header-bg="transparent"]:first-child {
+    margin-top: -77px;
+    padding-top: calc(clamp(2.5rem, 1.972rem + 2.254vw, 4rem) + 77px);
+  }
+  @media (max-width: 991px) {
+    main > [data-header-bg="transparent"]:first-child {
+      margin-top: -64px;
+      padding-top: calc(clamp(2.5rem, 1.972rem + 2.254vw, 4rem) + 64px);
+    }
+    header[data-header] [data-lang-switch]:not([data-mobile-menu] *) {
+      display: none;
+    }
+  }
+
+  // Liste cachée des logos du méga-menu : sinon elle pousse la nav à gauche
+  [data-mega-logos] {
+    display: none !important;
+  }
+
+  .page-hero:has(.breadcrumb:first-child):not([data-header-bg="transparent"]) {
+    padding-top: clamp(2.5rem, 1.972rem + 2.254vw, 4rem);
+  }
+  .page-hero:has(.breadcrumb:first-child)
+    :has(> .breadcrumb:first-child):not(.cas-t-hero-content, .res-t-hero-content) {
+    row-gap: clamp(2.5rem, 0.563rem + 8.263vw, 8rem);
+
+    > .breadcrumb:first-child {
+      margin-bottom: calc(
+        clamp(2rem, 1.648rem + 1.502vw, 3rem) - clamp(2.5rem, 0.563rem + 8.263vw, 8rem)
+      );
+    }
+  }
+  .page-hero:has(.breadcrumb:first-child) .res-t-hero-content > .breadcrumb:first-child {
+    margin-bottom: calc(clamp(2rem, 1.648rem + 1.502vw, 3rem) - var(--_espacements---space-32, 32px));
+  }
+
+  // Sources cachées lues par le JS (photos, listes de données)
+  [data-hub-photo],
+  [data-hub-pastille],
+  [data-office-map-source],
+  [data-mission-offers-source],
+  [data-secteur-offres-source] {
+    display: none !important;
+  }
+
+  // ---------- Onglets : le 1er est ouvert, comme au chargement (tabs.js) ----------
+  // Onglet actif (combos Webflow .xxx-tab.is-active)
+  .w-dyn-item:first-child > .home-mission-tab,
+  .w-dyn-item:first-child .missions-tab,
+  .w-dyn-item:first-child .secteur-t-tab {
+    color: $text-primary;
+  }
+  .w-dyn-item:first-child > .home-mission-tab,
+  .w-dyn-item:first-child .secteur-t-tab {
+    border-bottom-color: $text-primary;
+  }
+  // Onglets inactifs de /secteurs : en prod, color transparent + text-fill gris.
+  // Le canvas n'affiche pas le text-fill : on passe par color, pastille gardée transparente.
+  .secteurs-tab {
+    color: var(--_thème---text-tertiary);
+    -webkit-text-fill-color: var(--_thème---text-tertiary);
+  }
+  .w-dyn-item:not(:first-child) .secteurs-tab-dot {
+    background-color: transparent;
+  }
+  .w-dyn-item:first-child .secteurs-tab {
+    color: $text-primary;
+    -webkit-text-fill-color: $text-primary;
+  }
+  .w-dyn-item:first-child .missions-tab-dot {
+    opacity: 1;
+  }
+
+  // Panneau ouvert (combos .xxx-panel.is-active)
+  .home-mission-panel.w-dyn-item:first-child,
+  .w-dyn-item:first-child > .bureau-t-panel {
+    display: block;
+  }
+  .w-dyn-item:first-child .secteurs-panel {
+    display: grid;
+  }
+  .w-dyn-item:first-child .missions-panel,
+  .w-dyn-item:first-child > .secteur-t-panel {
+    display: flex;
+  }
+
+  // Offres du panneau de l'accueil : déplacées par le JS (tab-offers.js), absentes ici.
+  // On réserve leur place (4 lignes de liste) pour garder la hauteur de la prod.
+  [data-mission-offers] {
+    min-height: 352px;
+    background: repeating-linear-gradient(
+      180deg,
+      var(--_thème---border-subtle) 0 1px,
+      transparent 1px 88px
+    ) !important;
+  }
+
+  // Sélecteurs /missions et /secteurs (_tabs.scss) : liste en hauteur libre, 1re phrase
+  // du texte riche seulement.
+  [data-tabs-swap] {
+    height: auto !important;
+    min-height: 466px;
+
+    [data-tab] {
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+
+    :has(> .w-dyn-list [data-tab]) {
+      flex: none;
+      overflow: visible;
+    }
+  }
+
+  [data-missions-selector],
+  [data-secteurs-selector] {
+    [data-tab-panel] .w-richtext {
+      max-height: none;
+
+      > p:not(:first-of-type) {
+        display: none;
+      }
+
+      > p:first-of-type {
+        margin: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--panel-lines, 4);
+        overflow: hidden;
+      }
+    }
+  }
+
+  [data-secteurs-selector] {
+    --panel-lines: 3;
+  }
+
+  [data-tab-panel] [data-marquee-track] > * {
+    width: 112px;
+  }
+
+  // ---------- Bandes qui défilent (marquee.js) ----------
+  // Pas de copies dans le Designer : la rangée fait un aller-retour lent sur sa longueur.
+  [data-marquee] {
+    overflow: hidden;
+    container-type: inline-size;
+  }
+
+  [data-marquee-track] {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    animation: dz-marquee 40s linear infinite alternate;
+
+    > *,
+    .w-dyn-items {
+      flex: none;
+    }
+
+    .w-dyn-items {
+      display: flex;
+      flex-wrap: nowrap;
+    }
+  }
+
+  [data-marquee-reverse] [data-marquee-track] {
+    animation-direction: alternate-reverse;
+  }
+
+  // Bords fondus
+  [data-marquee-fade] :has(> [data-marquee-track]),
+  [data-marquee-fade]:has(> [data-marquee-track]) {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 188px, #000 calc(100% - 188px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 188px, #000 calc(100% - 188px), transparent 100%);
+  }
+
+  [data-tab-panel] [data-marquee-fade] {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+  }
+
+  // Bande de logos dans une rangée flex (heros offre / mission)
+  [data-hero-refs] [data-marquee] {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  // ---------- Slider des secteurs de l'accueil (_slider.scss, mode piste) ----------
+  [data-slider-wave] {
+    // Compteur + barre sous les cartes
+    :has(> [data-slider-count]) {
+      position: static;
+      order: 2;
+      width: 100%;
+      margin-top: 0;
+    }
+
+    [data-slider-track] > * > * {
+      position: relative;
+      isolation: isolate;
+    }
+
+    // Une phrase d'accroche, 3 lignes au plus ; le texte riche est caché.
+    [data-sector-accroche] {
+      align-self: stretch;
+      margin: 0;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+    }
+
+    [data-sector-accroche] ~ .w-richtext {
+      display: none;
+    }
+
+    // Visuel : fond de la 1re carte seulement
+    [data-slider-track] > * > * > :not([data-sector-visual]) {
+      position: relative;
+      z-index: 1;
+    }
+
+    [data-sector-visual] {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    [data-slider-track] > :not(:first-child) [data-sector-visual] {
+      display: none;
+    }
+
+    // Numéro sur deux chiffres (« 01 »), posé par le JS en prod
+    [data-slider-track] > * .overline::before {
+      content: "0";
+    }
+
+    // Vague : décalage vertical des cartes (0, 72, 24 px…)
+    [data-slider-track] > :nth-child(3n + 2) {
+      transform: translateY(72px);
+    }
+
+    [data-slider-track] > :nth-child(3n) {
+      transform: translateY(24px);
+    }
+
+    // 1re carte = carte courante : dégradé nuit, thème sombre
+    [data-slider-track] > :first-child > * {
+      --_thème---bg-page: var(--_primitives---navy-900);
+      --_thème---text-primary: var(--_primitives---white);
+      --_thème---text-secondary: var(--_primitives---white);
+      --_thème---text-tertiary: var(--_primitives---violet-500);
+      --_thème---text-accent: var(--_primitives---green-500);
+      --_thème---border-subtle: var(--_primitives---white-a12);
+      --_thème---border-default: transparent;
+      --_thème---border-strong: var(--_primitives---white-a24);
+      --_thème---icon-default: var(--_primitives---white);
+      padding: 24px;
+      background-image: linear-gradient(0deg, #000018 3%, #00002c 18%, #10073e 48%, #150a4d 61%);
+      border-color: transparent;
+      color: var(--_primitives---white);
+
+      h3 {
+        font-size: 32px;
+        line-height: 40px;
+        font-weight: 400;
+        letter-spacing: -0.8px;
+      }
+
+      > :last-child > :last-child {
+        background-color: var(--_primitives---green-500);
+        border-color: transparent;
+        color: var(--_primitives---navy-900);
+      }
+    }
+  }
+
+  @media (min-width: 992px) {
+    .home-sectors-viewport {
+      margin-top: 230px;
+    }
+  }
+
+  // ---------- Chevrons de fond (chevron-3d.js, WebGL) ----------
+  // Le SVG d'origine (variante 2 / webflow/chevron-svg-fallback.html) à la place de la 3D.
+  [data-chevron-3d] {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 356.3 446'%3E%3Cpath stroke='url(%23b)' fill-opacity='0.1' fill='url(%23a)' d='M176.729 0.5C181.13 0.5 185.286 2.52256 188.001 5.98535L355.037 219.042C356.048 220.331 356.054 222.142 355.054 223.438L188.001 439.927C185.289 443.441 181.1 445.499 176.661 445.499H48.707C44.2904 445.499 41.7619 440.465 44.3984 436.922L204.891 221.233L44.5244 9.11035C41.8497 5.5722 44.3741 0.5 48.8096 0.5H176.729ZM0.5 127.412C0.5 124.077 4.65849 122.553 6.81348 125.099L83.665 215.876C87.0512 219.876 87.0565 225.736 83.6777 229.742L6.81738 320.866C4.66493 323.417 0.500292 321.896 0.5 318.558V127.412Z'/%3E%3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='178' y1='0' x2='178' y2='446'%3E%3Cstop stop-color='white'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0.2'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' gradientUnits='userSpaceOnUse' x1='178' y1='446' x2='178' y2='0'%3E%3Cstop stop-color='white' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0.2'/%3E%3C/linearGradient%3E%3C/defs%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  // ---------- Cartes des bureaux (office-map.js, mode géo) ----------
+  // La carte est dessinée par le JS : ici, une capture de la prod en fond.
+  [data-office-map="geo"] {
+    background-repeat: no-repeat;
+    background-position: 50% 50%;
+    background-size: contain;
+
+    > .w-dyn-list {
+      display: none !important;
+    }
+
+    > * {
+      visibility: hidden;
+    }
+  }
+
+  [data-office-map="geo"].secteurs-bento-map {
+    background-image: url("#{$cdn}6b254166c769929ad4bee033_designer-apercu-carte-bento-secteurs.png");
+  }
+
+  [data-office-map="geo"].missions-map {
+    background-image: url("#{$cdn}6b25416581d621c25d92f539_designer-apercu-carte-bento-missions.png");
+  }
+
+  [data-office-map="geo"].map {
+    background-image: url("#{$cdn}6b254166a675d2ce3d1b1ae9_designer-apercu-carte-bureaux.png");
+  }
+
+  // ---------- Mosaïque équipe de la newsletter (team-sphere.js, variante 2) ----------
+  // Deux bandes de portraits (captures de la prod) qui défilent en sens opposés.
+  [data-team-sphere] {
+    position: relative;
+    overflow: hidden;
+    background-color: rgb(8, 7, 46);
+
+    > * {
+      display: none;
+    }
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      height: 50%;
+      background-repeat: repeat-x;
+      background-size: auto 100%;
+      animation: dz-strip 210s linear infinite;
+    }
+
+    &::before {
+      top: 0;
+      aspect-ratio: 12604 / 396;
+      background-image: url("#{$cdn}6b2541d837823ee319df1bc7_designer-apercu-equipe-rangee-1.jpg");
+    }
+
+    &::after {
+      top: 50%;
+      aspect-ratio: 12056 / 396;
+      background-image: url("#{$cdn}6b2541d8c6a2e0593ca86bed_designer-apercu-equipe-rangee-2.jpg");
+      animation-direction: reverse;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-marquee-track],
+    [data-team-sphere]::before,
+    [data-team-sphere]::after {
+      animation: none;
+    }
+  }
+}

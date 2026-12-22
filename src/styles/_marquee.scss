@@ -15,6 +15,12 @@
   }
 }
 
+// Bloc masqué quand sa bande n'a aucun élément (data-marquee-hide-empty) : une liste
+// CMS vide ne rend pas sa rangée, le titre de la section resterait seul.
+[data-marquee-hide-empty]:not(:has([data-marquee-track] > *)) {
+  display: none;
+}
+
 // Bande à bords fondus à l'intérieur : la coupe ne se fait qu'à l'horizontale, sinon
 // la marge haute / basse de la fenêtre fondue (voir plus bas) était coupée par la
 // bande, avec le bas des logos plus hauts que la rangée (AFD, Bouygues, Danone…).
@@ -30,13 +36,18 @@
 // en bas. La boîte est agrandie en hauteur, sans rien décaler (marges négatives).
 // content-box : une hauteur fixée dans Webflow (ex. 100 % dans les panneaux secteurs)
 // reste celle du contenu, les marges s'ajoutent autour (sinon les cases sont coupées).
-.is-marquee-fade {
-  --marquee-fade-w: var(--marquee-fade, 188px);
+// Seulement si la fenêtre n'a pas déjà son padding (.is-marquee-fade-pad, posé par
+// marquee.js) : une bande déjà aérée (.logo-strip, 32px) garde le sien.
+.is-marquee-fade-pad {
   box-sizing: content-box;
   padding-top: 16px;
   padding-bottom: 16px;
   margin-top: -16px;
   margin-bottom: -16px;
+}
+
+.is-marquee-fade {
+  --marquee-fade-w: var(--marquee-fade, 188px);
   -webkit-mask-image: linear-gradient(
     90deg,
     transparent 0,

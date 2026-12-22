@@ -2,7 +2,7 @@
 //
 // Les liens Webflow de type « Page » ou « Fiche CMS » sont déjà préfixés par
 // /en sur la version anglaise. Ceux saisis comme URL (« /contact »,
-// « /missions/data-ia »…) ne le sont pas et renverraient vers le français :
+// « /expertises/data-ia »…) ne le sont pas et renverraient vers le français :
 // sur la version EN, ce module leur ajoute /en.
 //
 // Liens Welcome to the Jungle en /fr/ : passés en /en/ (page des offres en anglais).

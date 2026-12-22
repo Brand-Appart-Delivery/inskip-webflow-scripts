@@ -10,7 +10,7 @@ un template (testé le 16/12/2026 : accepté puis ignoré), d'où le collage à 
 2. Coller le bloc du template.
 3. Remplacer chaque `⟪…⟫` par le champ CMS : sélectionner le repère, puis **+ Add field**
    → le champ indiqué. Un champ de référence s'écrit `Champ › sous-champ`
-   (ex. `⟪Mission › Slug⟫` = champ « Mission », puis son « Slug »).
+   (ex. `⟪Expertise › Slug⟫` = champ « Expertise », puis son « Slug »).
 4. Enregistrer, publier sur le staging : je vérifie que chaque JSON est valide.
 
 Règles du contenu inséré (sinon le JSON casse) : pas de guillemets droits `"` ni de
@@ -22,15 +22,15 @@ pages (il ne garde que la FAQ).
 
 ---
 
-## Missions — `/missions/{slug}`
+## Expertises — `/expertises/{slug}`
 
 ```html
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"Service","name":"⟪Name⟫","serviceType":"⟪Name⟫","description":"⟪Meta description⟫","url":"https://www.inskip.fr/missions/⟪Slug⟫","image":"⟪Visuel⟫","provider":{"@id":"https://www.inskip.fr/#organization"},"areaServed":["France","Maroc","Émirats arabes unis"]},
+{"@type":"Service","name":"⟪Name⟫","serviceType":"⟪Name⟫","description":"⟪Meta description⟫","url":"https://www.inskip.fr/expertises/⟪Slug⟫","image":"⟪Visuel⟫","provider":{"@id":"https://www.inskip.fr/#organization"},"areaServed":["France","Maroc","Émirats arabes unis"]},
 {"@type":"BreadcrumbList","itemListElement":[
 {"@type":"ListItem","position":1,"name":"Accueil","item":"https://www.inskip.fr/"},
-{"@type":"ListItem","position":2,"name":"Missions","item":"https://www.inskip.fr/missions"},
+{"@type":"ListItem","position":2,"name":"Expertises","item":"https://www.inskip.fr/expertises"},
 {"@type":"ListItem","position":3,"name":"⟪Name⟫"}]}
 ]}
 </script>
@@ -41,11 +41,11 @@ pages (il ne garde que la FAQ).
 ```html
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"Service","name":"⟪Name⟫","serviceType":"⟪Name⟫","description":"⟪Meta description⟫","url":"https://www.inskip.fr/offres/⟪Slug⟫","image":"⟪Image⟫","category":"⟪Mission › Name⟫","provider":{"@id":"https://www.inskip.fr/#organization"},"areaServed":["France","Maroc","Émirats arabes unis"]},
+{"@type":"Service","name":"⟪Name⟫","serviceType":"⟪Name⟫","description":"⟪Meta description⟫","url":"https://www.inskip.fr/offres/⟪Slug⟫","image":"⟪Image⟫","category":"⟪Expertise › Name⟫","provider":{"@id":"https://www.inskip.fr/#organization"},"areaServed":["France","Maroc","Émirats arabes unis"]},
 {"@type":"BreadcrumbList","itemListElement":[
 {"@type":"ListItem","position":1,"name":"Accueil","item":"https://www.inskip.fr/"},
-{"@type":"ListItem","position":2,"name":"Missions","item":"https://www.inskip.fr/missions"},
-{"@type":"ListItem","position":3,"name":"⟪Mission › Name⟫","item":"https://www.inskip.fr/missions/⟪Mission › Slug⟫"},
+{"@type":"ListItem","position":2,"name":"Expertises","item":"https://www.inskip.fr/expertises"},
+{"@type":"ListItem","position":3,"name":"⟪Expertise › Name⟫","item":"https://www.inskip.fr/expertises/⟪Expertise › Slug⟫"},
 {"@type":"ListItem","position":4,"name":"⟪Name⟫"}]}
 ]}
 </script>
